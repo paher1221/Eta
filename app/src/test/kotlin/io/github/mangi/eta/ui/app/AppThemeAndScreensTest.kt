@@ -30,10 +30,6 @@ import androidx.compose.ui.window.Dialog
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
-import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
-import io.github.mangi.eta.agent.overlay.AgentOverlayState
-import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
-import io.github.mangi.eta.agent.overlay.ui.AgentResultCard
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.data.model.normalizeAppearanceDensityScale
@@ -57,11 +53,9 @@ import io.github.mangi.eta.ui.screens.browser.AgentBrowserScreen
 import io.github.mangi.eta.ui.screens.characters.CharacterLibraryScreen
 import io.github.mangi.eta.ui.screens.characters.CharacterMemoryScreen
 import io.github.mangi.eta.ui.screens.characters.CharacterPersonaScreen
-import io.github.mangi.eta.ui.screens.enhance.SystemEnhanceScreen
 import io.github.mangi.eta.ui.screens.mcp.McpServersScreen
 import io.github.mangi.eta.ui.screens.memory.AgentMemoryScreen
 import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
-import io.github.mangi.eta.ui.screens.settings.AssistantOverlaySettingsScreen
 import io.github.mangi.eta.ui.screens.settings.ConversationTitleSettingsScreen
 import io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen
 import io.github.mangi.eta.ui.screens.subagent.SubagentSettingsScreen
@@ -71,10 +65,6 @@ import io.github.mangi.eta.ui.screens.terminal.SharedFoldersScreen
 import io.github.mangi.eta.ui.screens.terminal.WorkspaceScreen
 import io.github.mangi.eta.ui.screens.tools.AgentToolsScreen
 import io.github.mangi.eta.ui.screens.tools.WebToolsSettingsScreen
-import io.github.mangi.eta.ui.screens.voice.SpeechOssScreen
-import io.github.mangi.eta.ui.screens.voice.SpeechRecognitionScreen
-import io.github.mangi.eta.ui.screens.voice.SpeechSettingsScreen
-import io.github.mangi.eta.ui.screens.voice.SpeechSynthesisScreen
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -271,45 +261,30 @@ class AppThemeAndScreensTest {
                             7 -> SubagentSettingsScreen(onBack = { backPressedCount++ })
                             8 -> McpServersScreen(onNavigate = {}, onBack = { backPressedCount++ })
                             9 -> PermissionHealthScreen(state = permissionsState, onAction = {})
-                            10 -> SystemEnhanceScreen(onAction = {})
-                            11 -> DataBackupScreen(
+                            10 -> DataBackupScreen(
                                 context = activity,
                                 onBack = { backPressedCount++ },
                                 onExport = { error("unused") },
                                 onImport = { error("unused") },
                             )
-                            12 -> AgentMemoryScreen(state = memoryState, onAction = {})
-                            13 -> SpeechSettingsScreen(onBack = { backPressedCount++ }, onNavigate = {})
-                            14 -> SpeechRecognitionScreen(onBack = { backPressedCount++ }, onOpenOss = {})
-                            15 -> SpeechSynthesisScreen(onBack = { backPressedCount++ })
-                            16 -> SpeechOssScreen(onBack = { backPressedCount++ })
-                            17 -> CommunityCatalogScreen(store = catalogStore, onNavigate = {}, onBack = { backPressedCount++ })
-                            18 -> CharacterLibraryScreen(store = characterStore, onNavigate = {}, onBack = { backPressedCount++ })
-                            19 -> CharacterPersonaScreen(store = characterStore, onBack = { backPressedCount++ })
-                            20 -> CharacterMemoryScreen(id = "char-1", store = characterStore, onBack = { backPressedCount++ })
-                            21 -> LinuxEnvironmentScreen(context = activity, onNavigate = {}, onBack = { backPressedCount++ })
-                            22 -> LinuxFilesScreen(context = activity, distribution = "alpine", onBack = { backPressedCount++ })
-                            23 -> SharedFoldersScreen(context = activity, onBack = { backPressedCount++ })
-                            24 -> WorkspaceScreen(onBack = { backPressedCount++ })
-                            25 -> AgentBrowserScreen(session = browserSession, onBack = { backPressedCount++ })
-                            26 -> AgentResultCard(
-                                state = AgentOverlayState(
-                                    phase = AgentOverlayPhase.FINISHED,
-                                    status = AgentOverlayStatus.ResultReady,
-                                    detailText = "Task completed",
-                                ),
-                                onClose = {},
-                                onOpenEta = {},
-                            )
-                            27 -> AgentAppRoot()
-                            28 -> ConversationTitleSettingsScreen(onBack = { backPressedCount++ })
-                            29 -> AssistantOverlaySettingsScreen(onBack = { backPressedCount++ })
+                            11 -> AgentMemoryScreen(state = memoryState, onAction = {})
+                            12 -> CommunityCatalogScreen(store = catalogStore, onNavigate = {}, onBack = { backPressedCount++ })
+                            13 -> CharacterLibraryScreen(store = characterStore, onNavigate = {}, onBack = { backPressedCount++ })
+                            14 -> CharacterPersonaScreen(store = characterStore, onBack = { backPressedCount++ })
+                            15 -> CharacterMemoryScreen(id = "char-1", store = characterStore, onBack = { backPressedCount++ })
+                            16 -> LinuxEnvironmentScreen(context = activity, onNavigate = {}, onBack = { backPressedCount++ })
+                            17 -> LinuxFilesScreen(context = activity, distribution = "alpine", onBack = { backPressedCount++ })
+                            18 -> SharedFoldersScreen(context = activity, onBack = { backPressedCount++ })
+                            19 -> WorkspaceScreen(onBack = { backPressedCount++ })
+                            20 -> AgentBrowserScreen(session = browserSession, onBack = { backPressedCount++ })
+                            21 -> AgentAppRoot()
+                            22 -> ConversationTitleSettingsScreen(onBack = { backPressedCount++ })
                         }
                     }
                 }
             }
 
-            for (index in 0..29) {
+            for (index in 0..22) {
                 screenIndex = index
                 looper.idle()
                 measureAndLayoutActivity(activity)

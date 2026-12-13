@@ -56,7 +56,6 @@ class SubagentTest {
         for (readonly in listOf(false, true)) {
             val depthReject = SubagentToolGuard.evaluate("subagent", "{}", readonly) as ToolExecutionDecision.Reject
             assertEquals("SUBAGENT_DEPTH_EXCEEDED", depthReject.code)
-
             val legacyReject = SubagentToolGuard.evaluate("subagent_profile", "{}", readonly) as ToolExecutionDecision.Reject
             assertEquals("SUBAGENT_DEPTH_EXCEEDED", legacyReject.code)
 
@@ -78,10 +77,7 @@ class SubagentTest {
             "edit_file" to "{}",
             "terminal" to """{"command":"ls"}""",
             "terminal_job" to """{"action":"start","command":"sleep 1"}""",
-            "set_setting" to "{}",
-            "create_calendar_event" to "{}",
-            "observe_screen" to "{}",
-            "tap_element" to "{}",
+            "set_clipboard" to "{}",
             "browser_use" to """{"action":"type","text":"hello"}""",
             "mcp_remote__create_ticket" to "{}",
         )) {
@@ -219,8 +215,7 @@ class SubagentTest {
             assertTrue(userText.contains("delegation_depth: 1/1"))
             assertTrue(userText.contains("access_mode: readonly"))
             assertTrue(userText.contains("root_status: granted"))
-            assertTrue(userText.endsWith("排查最近一次崩溃原因"))
-        } finally {
+            assertTrue(userText.endsWith("排查最近一次崩溃原因"))        } finally {
             SubagentSessionStore.clearConversation(scopeKey)
         }
     }
@@ -1012,8 +1007,7 @@ class SubagentTest {
     @Test
     fun subagentSemanticNamesReserveUniquelyRejectInvalidAndSkipTakenAgentOrdinals() {
         val scopeKey = "test-semantic-names-scope"
-        SubagentSessionStore.clearConversation(scopeKey)
-        try {
+        SubagentSessionStore.clearConversation(scopeKey)        try {
             val executor = SubagentExecutor(
                 sessionScopeKey = scopeKey,
                 parentController = AgentRunController(),

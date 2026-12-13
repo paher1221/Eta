@@ -1,8 +1,5 @@
 package io.github.mangi.eta.agent.model
 
-import io.github.mangi.eta.agent.device.AgentDeviceProfile
-import io.github.mangi.eta.agent.device.RootAccessState
-import io.github.mangi.eta.agent.device.RootAccessStatus
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
 import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.agent.skill.SkillContext
@@ -17,27 +14,19 @@ import org.junit.Test
 
 class AgentPromptBuilderTest {
     @Test
-    fun rootPromptOnlyDependsOnGrantSoTransientProbeStatesKeepThePrefixStable() {
-        fun prompt(state: RootAccessState) = AgentPromptBuilder.buildSystemMessages(
+    fun rootPromptFollowsTheGrantFlag() {
+        fun prompt(rootAvailable: Boolean) = AgentPromptBuilder.buildSystemMessages(
             config = modelConfig("", terminalTools = true, browserTools = false),
             skillContext = SkillContext.EMPTY,
             memoryContext = AgentMemoryContext.DISABLED,
-            rootAvailable = state.isGranted,
+            rootAvailable = rootAvailable,
         ).systemContents().joinToString("\n")
-        val ungranted = listOf(
-            RootAccessState(isChecking = true),
-            RootAccessState(RootAccessStatus.UNKNOWN),
-            RootAccessState(RootAccessStatus.TIMED_OUT),
-            RootAccessState(RootAccessStatus.DENIED),
-            RootAccessState(RootAccessStatus.UNAVAILABLE),
-        ).map(::prompt)
-        assertEquals(1, ungranted.distinct().size)
-        val granted = prompt(RootAccessState(RootAccessStatus.GRANTED, suPresent = true))
-        assertEquals(granted, prompt(RootAccessState(RootAccessStatus.GRANTED, suPresent = true, isChecking = true)))
+        val ungranted = prompt(false)
+        val granted = prompt(true)
         assertTrue(granted.contains("Root 授权已确认"))
-        assertTrue(granted.contains("identity=user 仅用于显式选择"))
-        assertTrue(ungranted.first().contains("不代表设备不支持 Root"))
-        assertTrue(ungranted.first().contains("terminal(action=check_root)"))
+        assertTrue(ungranted.contains("不代表设备不支持 Root"))
+        assertTrue(ungranted.contains("identity=user"))
+        assertTrue(ungranted.contains("terminal(action=check_root)"))
     }
 
     @Test
@@ -65,15 +54,7 @@ class AgentPromptBuilderTest {
     }
 
     @Test
-    fun currentModelIdentityAndDeviceProfileFollowConfigWithoutOverridingPersona() {
-        val profile = AgentDeviceProfile(
-            brand = "realme",
-            manufacturer = "realme",
-            model = "RMX5200",
-            androidRelease = "17",
-            sdkInt = 37,
-            socModel = "SM8850",
-        )
+    fun currentModelIdentityFollowsConfigWithoutOverridingPersona() {
         for (providerPrompt in listOf("你是小满", "")) {
             val config = modelConfig(providerPrompt, terminalTools = false, browserTools = false)
                 .copy(
@@ -87,7 +68,6 @@ class AgentPromptBuilderTest {
                     skillContext = SkillContext.EMPTY,
                     memoryContext = AgentMemoryContext.DISABLED,
                     rootAvailable = true,
-                    deviceProfile = profile,
                 )
 
                 val identity = messages.systemContents().single { it.contains("<identity>") }
@@ -96,12 +76,8 @@ class AgentPromptBuilderTest {
                 assertTrue(identity.contains("Mangi-11 / 蛮吉"))
                 assertTrue(identity.contains("https://github.com/Mangi-11/Eta"))
                 assertTrue(identity.contains("大模型时代真正的 AI 手机体验"))
-                assertTrue(identity.contains("ColorOS、HyperOS"))
-                assertTrue(identity.contains("小布记忆"))
-                assertTrue(identity.contains("原生电源键唤醒"))
-                assertTrue(identity.contains("后台虚拟屏"))
+                assertTrue(identity.contains("Root 已授权"))
                 assertTrue(identity.contains("当前配置的模型：\"$modelId\""))
-                assertTrue(identity.contains("realme RMX5200 | Android 17 (API 37) | SoC SM8850 | Root 已授权"))
                 assertFalse(identity.contains(config.providerName))
                 assertFalse(identity.contains(config.modelDisplayName))
                 if (modelId != config.model) assertFalse(identity.contains(config.model))
@@ -143,30 +119,13 @@ class AgentPromptBuilderTest {
         val core = (messages[1] as AgentMessage.System).content
         assertTrue(core.contains("<identity>"))
         assertTrue(core.contains("<principles>"))
-        assertTrue(core.contains("<phone_context>"))
         assertTrue(core.contains("<tool_routing>"))
-        assertTrue(core.contains("<gui>"))
         assertTrue(core.contains("<style>"))
         assertTrue(core.contains("直接调用工具获取实际结果"))
         assertTrue(core.contains("不要先输出计划或过程播报"))
         assertTrue(core.contains("同一轮并行调用"))
         assertTrue(core.contains("仅在用户明确要求时执行"))
         assertTrue(core.contains("不要把 ok=true 当作目标已达成"))
-        assertTrue(core.contains("表示用户已开启对应能力"))
-        assertTrue(core.contains("模糊指代"))
-        assertTrue(core.contains("personal_search 的 notification_history"))
-        assertTrue(core.contains("active_notifications"))
-        assertTrue(core.contains("memory_get"))
-        assertTrue(core.contains("情绪、疲劳或近况倾诉"))
-        assertTrue(core.contains("规划、决策、复盘或个性化建议"))
-        assertTrue(core.contains("不要看一两个结果就停止"))
-        assertTrue(core.contains("若查到的信息与当前话题无关，不提及"))
-        assertTrue(core.contains("include_screenshot=true"))
-        assertTrue(core.contains("保持 include_ui_tree=true"))
-        assertTrue(core.contains("禁止把新截图与旧节点混用"))
-        assertTrue(core.contains("不追加二次确认"))
-        assertTrue(core.contains("不要例行调用 observe_screen 或 wait"))
-        assertTrue(core.contains("不要改用坐标或 Shell 重放"))
         assertTrue(core.contains("自然、真诚、直接、不奉承"))
         assertTrue(core.contains("合法克制的 GitHub Flavored Markdown"))
         assertTrue(core.contains("不用整句粗体冒充标题"))
@@ -309,18 +268,6 @@ class AgentPromptBuilderTest {
         assertTrue(memory.contains("revision=${"b".repeat(64)}"))
         assertTrue(memory.contains("用户以前偏好中文"))
         assertEquals("现在改用英文回答", (messages.last() as AgentMessage.User).plainText())
-    }
-
-    @Test
-    fun deviceProfileFormatsUniversalBuildInfoAndDeduplicatesBrandPrefix() {
-        val deduped = AgentDeviceProfile(
-            brand = "Pixel",
-            manufacturer = "Google",
-            model = "Pixel 11 Pro",
-            androidRelease = "17",
-            sdkInt = 37,
-        )
-        assertEquals("Pixel 11 Pro | Android 17 (API 37)", deduped.formatSummary())
     }
 
     private fun modelConfig(

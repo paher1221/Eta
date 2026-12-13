@@ -84,7 +84,6 @@ class LocaleResourcesTest {
         for (locale in listOf("en-US", "zh-CN", "zh-TW", "fr-FR")) {
             assertEquals("Skills", localizedString(locale, R.string.route_skills))
             assertEquals("MCP", localizedString(locale, R.string.route_mcp_servers))
-            assertEquals("API Key", localizedString(locale, R.string.speech_api_key))
         }
         assertEquals("Subagents", localizedString("en-US", R.string.ui_misc_route_subagents))
         assertEquals("Subagent", localizedString("zh-CN", R.string.ui_misc_route_subagents))

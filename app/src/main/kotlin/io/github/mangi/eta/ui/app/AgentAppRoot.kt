@@ -59,7 +59,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
-import io.github.mangi.eta.agent.runtime.AgentRuntimeWire
+import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
+import io.github.mangi.eta.agent.device.DeviceLocationProvider
 import io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskDetailScreen
 import io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskEditorScreen
 import io.github.mangi.eta.ui.screens.scheduled.ScheduledTasksScreen
@@ -1780,6 +1781,7 @@ internal fun AppRoute.isSettingsDetailRoute(): Boolean = when (this) {
     is AppRoute.CharacterDetail,
     is AppRoute.CharacterEditor,
     AppRoute.CharacterPersona,
+    AppRoute.CharacterSystemPrompt,
     is AppRoute.CharacterMemory,
     AppRoute.Permissions,
     AppRoute.AppearanceSettings,

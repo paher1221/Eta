@@ -7,6 +7,7 @@ import io.github.mangi.eta.agent.runtime.archive.AgentExternalArchivePayload
 import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
 import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
 import io.github.mangi.eta.agent.runtime.ipc.AgentUiHandoffPayload
+import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 
 /** 请求摄取前占位；同一会话直到终态提交完成都只有一个写入者。 */
 internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
@@ -33,6 +34,7 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
         @Volatile var preparing: Boolean = true
             private set
         @Volatile var guiStatus: GuiControlStatus? = null
+        @Volatile var status: AgentOverlayStatus = AgentOverlayStatus.Reasoning
         @Volatile var hasUsedGuiOverlay: Boolean = false
         @Volatile var finalizing: Boolean = false
             private set

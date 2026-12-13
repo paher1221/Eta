@@ -3,6 +3,9 @@ package io.github.mangi.eta.ui.state
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.PowerManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.model.PermissionHealthItemUi
 import io.github.mangi.eta.ui.model.PermissionHealthUiState

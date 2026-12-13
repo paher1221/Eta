@@ -2,8 +2,8 @@ package io.github.mangi.eta.config
 
 import android.content.Context
 import android.content.SharedPreferences
-import io.github.mangi.eta.agent.model.AgentFileToolCatalog
-import io.github.mangi.eta.agent.model.AgentTerminalToolCatalog
+import io.github.mangi.eta.agent.model.catalog.AgentFileToolCatalog
+import io.github.mangi.eta.agent.model.catalog.AgentTerminalToolCatalog
 import io.github.mangi.eta.data.model.ReasoningEffort
 import org.json.JSONArray
 

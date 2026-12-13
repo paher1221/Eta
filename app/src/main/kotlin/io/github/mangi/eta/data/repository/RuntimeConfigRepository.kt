@@ -327,4 +327,18 @@ internal object RuntimeConfigRepository {
         )
     }
 
+
+    private fun resolveSourceType(
+        provider: ProviderSetting,
+        effectiveProtocol: ApiProtocol,
+        effectiveBaseUrl: String,
+    ): String = ProviderConnectionProfile.forAuthMode(provider.authMode)?.sourceType
+        ?: ProviderSourceRegistry.resolve(
+            providerId = provider.id,
+            sourceType = provider.sourceType.takeUnless {
+                effectiveProtocol.runtimeProviderType != provider.runtimeProviderType
+            },
+            baseUrl = effectiveBaseUrl,
+            providerType = effectiveProtocol.runtimeProviderType,
+        )
 }

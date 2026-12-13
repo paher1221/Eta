@@ -535,6 +535,7 @@ private fun AppRoute.settingsMasterEntry(): AppRoute? = when (this) {
     is AppRoute.CharacterDetail,
     is AppRoute.CharacterEditor,
     AppRoute.CharacterPersona,
+    AppRoute.CharacterSystemPrompt,
     is AppRoute.CharacterMemory,
     -> AppRoute.Characters
 

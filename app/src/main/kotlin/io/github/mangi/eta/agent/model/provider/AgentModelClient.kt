@@ -243,7 +243,7 @@ internal object AgentModelClient {
             toolExecutor = AgentModelClient.ToolExecutor { call ->
                 val unavailable = AgentToolRequirements.find(call.name)?.let {
                     val args = runCatching { JSONObject(call.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
-                    capabilitiesProvider().unavailableCode(call.name, args)
+                    capabilitiesProvider().unavailableCode(call.name)
                 }
                 if (unavailable == null) {
                     toolExecutor.execute(call)

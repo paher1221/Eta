@@ -224,24 +224,10 @@ internal class AgentRuntimeRunExecutor(
                 terminalToolsEnabled = {
                     request.config.terminalTools && currentPermissions().terminalTools
                 },
-                deviceDirectToolsEnabled = {
-                    request.config.deviceDirectTools && currentPermissions().deviceDirectTools
-                },
-                deviceSensitiveReadToolsEnabled = {
-                    request.config.deviceSensitiveReadTools &&
-                        currentPermissions().deviceSensitiveReadTools
-                },
-                deviceSensitiveActionToolsEnabled = {
-                    request.config.deviceSensitiveActionTools &&
-                        currentPermissions().deviceSensitiveActionTools
-                },
                 memoryToolsEnabled = {
                     runBlocking { AgentMemoryRepository.isEnabled() }
                 },
                 memoryWritable = roleplayContext == null,
-                screenshotExcludedPackages = {
-                    entrySurfaceGuard?.consumeScreenshotExcludedPackages().orEmpty()
-                },
                 beforeToolExecution = { _ -> ToolExecutionDecision.Allow },
                 skillIndexService = skillIndexService,
                 skillLoader = skillLoader,

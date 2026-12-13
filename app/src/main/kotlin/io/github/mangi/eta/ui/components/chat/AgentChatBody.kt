@@ -105,8 +105,6 @@ import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 import io.github.mangi.eta.ui.model.branchMessageOutline
 import io.github.mangi.eta.ui.model.latestContextUsage
-import io.github.mangi.eta.ui.components.SpeechAutoReadAloud
-import io.github.mangi.eta.ui.components.SpeechPlaybackHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -263,9 +261,7 @@ internal fun AgentChatBody(
         }
     }
 
-    SpeechPlaybackHost {
-        SpeechAutoReadAloud(messages = messages, isStreaming = isStreaming)
-        AgentChatScaffold(
+    AgentChatScaffold(
             visibleMessages = visibleMessages,
             hasMessages = visibleMessages.isNotEmpty() || hasEarlierMessages,
             scrollState = scrollState,
@@ -335,8 +331,7 @@ internal fun AgentChatBody(
             emptyContent = emptyContent,
             inputPlaceholderOverride = inputPlaceholderOverride,
             modifier = modifier,
-        )
-    }
+    )
 }
 
 @Composable

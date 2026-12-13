@@ -54,7 +54,6 @@ internal fun SubagentSettingsScreen(
 
     LaunchedEffect(Unit) {
         RuntimeConfigRepository.ensureDefaults()
-        reloadCustomProfiles()
     }
 
     val pickerState = remember(providers, primaryProviderId, primaryModelId) {

@@ -738,7 +738,7 @@ private fun PaneShortcutsSection(
             onClick = onOpenModelProviders,
         ),
         PaneShortcutEntry(
-            icon = MiuixIcons.Symbol.Usb,
+            icon = MiuixIcons.Symbol.MemoryFunction,
             title = stringResource(R.string.route_mcp_servers),
             onClick = onOpenMcpServers,
         ),

@@ -2,6 +2,7 @@
 
 本目录收录 `my-version` 分支相对上游 `Mangi-11/Eta` 的全部个人改动。
 分叉基线：`cf98d1e0`（上游 Merge pull request #313）。
+2026-12 上游同步：已合并上游 v4.0.1（`437ffbd0`），此后全量补丁改为相对新上游的差异。
 
 ## 补丁清单（按应用顺序）
 
@@ -14,17 +15,17 @@
 | 05 | `05-remove-voice-module.patch` | 移除应用内语音模块（保留 handoff 机制常量） | `3a24d81d` |
 | 06 | `06-global-system-prompt-and-docs.patch` | 系统提示词移至角色模块全局生效 + 本补丁目录 | `081e9699`…`88edc3e3` |
 | 07 | `07-sidebar-mcp-entry.patch` | 侧边栏工作台 Skills 下方新增 MCP 服务器入口（设置页原入口保留） | `068bee4c` |
-| 全量 | `full-personal-modifications.patch` | 以上全部改动的合并差异（含本目录） | `cf98d1e0`…`88edc3e3` |
+| 全量 | `full-personal-modifications.patch` | 全部个人改动相对**当前上游**的合并差异（含本目录，`--binary` 生成） | `git diff --binary upstream/main my-version` |
+
+> v4.0 合并说明：01–07 号补丁为合并前（基线 `cf98d1e0` 时代）的历史记录，用于理解各主题意图与踩坑，**不再保证可直接应用**；重打请直接使用全量补丁（已验证可在上游 v4.0.1 上 `git apply --3way` 干净应用，应用结果与 `my-version` 分支树完全一致）。
 
 ## 上游更新后的重打方法
 
 ```bash
-# 合并上游后，按序尝试应用（冲突时加 --3way）：
-git apply --3way docs/patches/01-strip-xposed-root-device-tools.patch
-git apply --3way docs/patches/02-ci-manual-build.patch
-# ……依序到 06
-# 或一步到位：
+# 合并上游后，一步到位（推荐）：
 git apply --3way docs/patches/full-personal-modifications.patch
+# 冲突时按 01–07 的主题意图手工合并对应文件，再重新生成全量补丁：
+git diff --binary upstream/main my-version > docs/patches/full-personal-modifications.patch
 ```
 
 - 冲突高发区：上游若重构了工具注册表、设置页结构或主页布局，对应补丁需按意图手工合并，不要盲目保一边。
@@ -43,4 +44,4 @@ git apply --3way docs/patches/full-personal-modifications.patch
 ## 维护约定
 
 - 每完成一个新功能或剔除，用 `git diff <基线>..<提交>` 生成新补丁并更新本 README。
-- 全量补丁在每次推送前重新生成，保持与分支一致。
+- 全量补丁在每次推送前用 `git diff --binary upstream/main my-version` 重新生成，保持与分支一致。

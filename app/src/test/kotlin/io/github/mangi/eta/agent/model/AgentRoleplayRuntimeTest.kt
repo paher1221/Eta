@@ -114,6 +114,11 @@ class AgentRoleplayRuntimeTest {
         var executions = 0
         var transcriptCommits = 0
         val provider = provider {
+            ProviderResponse(JSONObject().put("role", "assistant").put("content", "")
+                .put("finish_reason", "tool_calls")
+                .put("tool_calls", JSONArray().put(JSONObject().put("id", "danger")
+                    .put("type", "function").put("function", JSONObject().put("name", "get_current_context")
+                        .put("arguments", "{}")))))
         }
         val failure = assertThrows(AgentModelExecutionException::class.java) {
             AgentModelClient.complete(

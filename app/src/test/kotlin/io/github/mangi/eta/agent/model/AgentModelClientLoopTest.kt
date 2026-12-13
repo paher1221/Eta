@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.agent.device.RootAccessState
+import io.github.mangi.eta.agent.device.RootAccessStatus
 import io.github.mangi.eta.agent.model.catalog.AgentToolCatalog
 import io.github.mangi.eta.agent.model.catalog.AgentToolSchema
 import io.github.mangi.eta.agent.model.format.AgentTraceFormatter
@@ -108,30 +110,128 @@ class AgentModelClientLoopTest {
         assertEquals(listOf("https://example.com/b", "https://example.com/a"), attachedSources.map { it.url })
         assertEquals(listOf("正文 B", "搜索结果 A"), attachedSources.map { it.title })
     }
-    fun transientCapabilityLossDoesNotShrinkTheToolCatalogMidRun() {
-        var hotspot = true
+
+    @Test
+    fun rootProbeStatesKeepThePrefixStableUntilGrantActuallyChanges() {
+        var root = RootAccessState(isChecking = true)
+        val calls = mutableListOf<String>()
+        val systems = mutableListOf<String>()
         val toolLists = mutableListOf<String>()
-        val provider = ScriptedProvider(listOf(
-            { request, _ ->
-                toolLists += request.tools.toString()
-                assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("context", "set_clipboard", "{}")))
-            },
-            { request, _ ->
-                toolLists += request.tools.toString()
-                assistant(content = "完成", finishReason = "stop")
-            },
-        ))        AgentModelClient.complete(
-            modelConfig(),
-            "看一下屏幕",
-            AgentModelClient.ToolExecutor {
-                hotspot = false
+        fun record(request: ProviderRequest) {
+            systems += request.messages.filterIsInstance<AgentMessage.System>().joinToString { it.toString() }
+            toolLists += request.tools.toString()
+        }
+        val provider = ScriptedProvider(
+            listOf(
+                { request, _ ->
+                    record(request)
+                    assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("context", "get_current_context", "{}")))
+                },
+                { request, _ ->
+                    record(request)
+                    assertFalse(request.tools.any { it.name == "note" })
+                    assertFalse(toolEnum(request.tools, "device_control", "action").contains("setting"))
+                    assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("probe", "terminal", """{"action":"check_root"}""")))
+                },
+                { request, _ ->
+                    record(request)
+                    assertTrue(request.messages.toString().contains("Root 授权已确认"))
+                    assertTrue(request.tools.any { it.name == "note" })
+                    assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
+                    assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("root-command", "terminal", """{"command":"id -u","identity":"root"}""")))
+                },
+                { _, _ -> assistant(content = "已验证 Root", finishReason = "stop") },
+            ),
+        )
+        AgentModelClient.complete(
+            modelConfig().copy(terminalTools = true, deviceSensitiveActionTools = true),
+            "检查 Root",
+            AgentModelClient.ToolExecutor { call ->
+                calls += call.id
+                root = if (call.id == "context") {
+                    RootAccessState(RootAccessStatus.TIMED_OUT, suPresent = true)
+                } else {
+                    RootAccessState(RootAccessStatus.GRANTED, suPresent = true)
+                }
                 AgentModelClient.ToolResult("""{"ok":true}""")
             },
             provider = provider,
-            capabilitiesProvider = { AgentToolCapabilities(rootAvailable = false, hotspotAvailable = hotspot) },
+            capabilitiesProvider = { AgentToolCapabilities(rootAvailable = root.isGranted, rootState = root) },
         )
-        assertTrue(toolLists[0].contains("set_clipboard"))
+        assertEquals(listOf("context", "probe", "root-command"), calls)
+        // 检测中 → 超时都未授权：系统提示与工具目录逐字节不变；授权确认后才整体更新。
+        assertEquals(systems[0], systems[1])
         assertEquals(toolLists[0], toolLists[1])
+        assertNotEquals(systems[1], systems[2])
+    }
+
+    @Test
+    fun transientCapabilityLossDoesNotShrinkTheToolCatalogMidRun() {
+        var accessibility = true
+        val toolLists = mutableListOf<String>()
+        val provider = ScriptedProvider(
+            listOf(
+                { request, _ ->
+                    toolLists += request.tools.toString()
+                    assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("context", "get_current_context", "{}")))
+                },
+                { request, _ ->
+                    toolLists += request.tools.toString()
+                    assistant(content = "完成", finishReason = "stop")
+                },
+            ),
+        )
+        AgentModelClient.complete(
+            modelConfig(),
+            "看一下屏幕",
+            AgentModelClient.ToolExecutor {
+                accessibility = false
+                AgentModelClient.ToolResult("""{"ok":true}""")
+            },
+            provider = provider,
+            capabilitiesProvider = { AgentToolCapabilities(rootAvailable = false, accessibilityAvailable = accessibility) },
+        )
+        assertTrue(toolLists[0].contains("observe_screen"))
+        assertEquals(toolLists[0], toolLists[1])
+    }
+
+    @Test
+    fun capabilityLostMidRunStaysListedButExecutionReportsTheCatalogCode() {
+        var notifications = true
+        val executed = mutableListOf<String>()
+        val results = mutableListOf<String>()
+        val provider = ScriptedProvider(
+            listOf(
+                { request, _ ->
+                    assertTrue(toolEnum(request.tools, "personal_search", "source").contains("active_notifications"))
+                    assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("ctx", "get_current_context", "{}")))
+                },
+                { request, _ ->
+                    assertTrue(toolEnum(request.tools, "personal_search", "source").contains("active_notifications"))
+                    assistant(
+                        finishReason = "tool_calls",
+                        toolCalls = listOf(toolCall("notes", "personal_search", """{"source":"active_notifications"}""")),
+                    )
+                },
+                { request, _ ->
+                    results += request.messages.toString()
+                    assistant(content = "完成", finishReason = "stop")
+                },
+            ),
+        )
+        AgentModelClient.complete(
+            modelConfig().copy(deviceSensitiveReadTools = true),
+            "看看通知",
+            AgentModelClient.ToolExecutor { call ->
+                executed += call.id
+                notifications = false
+                AgentModelClient.ToolResult("""{"ok":true}""")
+            },
+            provider = provider,
+            capabilitiesProvider = { AgentToolCapabilities(rootAvailable = false, notificationsAllowed = notifications) },
+        )
+        assertEquals(listOf("ctx"), executed)
+        assertTrue(results.single().contains("NOTIFICATION_ACCESS_REQUIRED"))
     }
 
     @Test
@@ -202,26 +302,29 @@ class AgentModelClientLoopTest {
         var root = true
         var captures = 0
         val executed = mutableListOf<String>()
-        val provider = ScriptedProvider(listOf(
-            { request, _ ->
-                assertTrue(request.tools.toString().contains("terminal"))
-                assertTrue(request.messages.toString().contains("相关应用私有文件与数据库"))
-                assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("first", "set_clipboard", "{}")))
-            },
-            { request, _ ->
-                assertFalse(request.messages.toString().contains("相关应用私有文件与数据库"))
-                assertTrue(request.messages.toString().contains("当前尚未确认可用的设备 Root 授权"))
-                assertTrue(request.messages.toString().contains("identity=user"))
-                assistant(finishReason = "tool_calls", toolCalls = listOf(
-                    toolCall("stale", "web_search", "{}"),
-                ))
-            },
-            { request, _ ->
-                assertTrue(request.messages.toString().contains("TOOL_NOT_AVAILABLE"))
-                assistant(content = "完成", finishReason = "stop")
-            },
-        ))        AgentModelClient.complete(
-            config = modelConfig().copy(terminalTools = true),
+        val provider = ScriptedProvider(
+            listOf(
+                { request, _ ->
+                    assertTrue(request.tools.any { it.name == "note" })
+                    assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
+                    assertTrue(request.messages.toString().contains("相关应用私有文件与数据库"))
+                    assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("first", "get_current_context", "{}")))
+                },
+                { request, _ ->
+                    assertFalse(request.tools.any { it.name == "note" })
+                    assertFalse(toolEnum(request.tools, "device_control", "action").contains("setting"))
+                    assertFalse(request.messages.toString().contains("相关应用私有文件与数据库"))
+                    assertTrue(request.messages.toString().contains("identity=user"))
+                    assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("stale", "note", """{"action":"create","content":"x"}""")))
+                },
+                { request, _ ->
+                    assertTrue(request.messages.toString().contains("TOOL_NOT_AVAILABLE"))
+                    assistant(content = "完成", finishReason = "stop")
+                },
+            ),
+        )
+        AgentModelClient.complete(
+            config = modelConfig().copy(terminalTools = true, deviceSensitiveActionTools = true),
             prompt = "开始",
             provider = provider,
             capabilitiesProvider = {
@@ -241,11 +344,12 @@ class AgentModelClientLoopTest {
 
     @Test
     fun signedAnthropicToolRoundKeepsTheOriginalToolAndSystemDeclarations() {
+        var root = true
         var captures = 0
         val firstAssistant = AgentMessage.Assistant(
             blocks = listOf(
                 AgentAssistantBlock.Thinking(thinking = "", signature = "signed-prefix"),
-                AgentAssistantBlock.ToolCall(id = "signed-call", name = "set_clipboard", argumentsJson = "{}"),
+                AgentAssistantBlock.ToolCall(id = "signed-call", name = "get_current_context", argumentsJson = "{}"),
             ),
             stopReason = AssistantStopReason.TOOL_USE,
             rawStopReason = "tool_calls",
@@ -254,26 +358,30 @@ class AgentModelClientLoopTest {
         val provider = ScriptedProvider(
             listOf(
                 { request, _ ->
-                    assertTrue(request.tools.toString().contains("set_clipboard"))
+                    assertTrue(request.tools.any { it.name == "note" })
+                    assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
                     assertTrue(request.messages.toString().contains("相关应用私有文件与数据库"))
                     firstAssistant
                 },
                 { request, _ ->
-                    assertTrue(request.tools.toString().contains("set_clipboard"))
+                    assertTrue(request.tools.any { it.name == "note" })
+                    assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
                     assertTrue(request.messages.toString().contains("相关应用私有文件与数据库"))
                     assistant(content = "完成", finishReason = "stop")
                 },
             ),
         )
+
         AgentModelClient.complete(
-            config = modelConfig().copy(terminalTools = true),
+            config = modelConfig().copy(terminalTools = true, deviceSensitiveActionTools = true),
             prompt = "开始",
             provider = provider,
             capabilitiesProvider = {
                 captures++
-                AgentToolCapabilities(rootAvailable = true)
+                AgentToolCapabilities(rootAvailable = root)
             },
             toolExecutor = AgentModelClient.ToolExecutor {
+                root = false
                 AgentModelClient.ToolResult("工具结果")
             },
         )
@@ -312,8 +420,8 @@ class AgentModelClientLoopTest {
                 content = "先执行",
                 finishReason = "tool_calls",
                 toolCalls = listOf(
-                    toolCall("call-1", "set_clipboard", "{}"),
-                    toolCall("call-2", "set_clipboard", "{}"),
+                    toolCall("call-1", "get_current_context", "{}"),
+                    toolCall("call-2", "get_current_context", "{}"),
                 ),
                 reasoning = "需要两个结果",
             ),
@@ -359,8 +467,8 @@ class AgentModelClientLoopTest {
             assistant(
                 finishReason = "tool_calls",
                 toolCalls = listOf(
-                    toolCall("call-1", "set_clipboard", "{}"),
-                    toolCall("call-2", "set_clipboard", "{}"),
+                    toolCall("call-1", "get_current_context", "{}"),
+                    toolCall("call-2", "get_current_context", "{}"),
                 ),
             ),
             assistant(content = "已按补充完成", finishReason = "stop"),
@@ -460,13 +568,14 @@ class AgentModelClientLoopTest {
     fun malformedAndDuplicateToolCallsReceiveStableTerminalResults() {
         val firstResponse = AgentMessage.Assistant(
             blocks = listOf(
-                AgentAssistantBlock.ToolCall("duplicate", "set_clipboard", "{}"),
-                AgentAssistantBlock.ToolCall("duplicate", "set_clipboard", "{}"),
+                AgentAssistantBlock.ToolCall("duplicate", "get_current_context", "{}"),
+                AgentAssistantBlock.ToolCall("duplicate", "get_current_context", "{}"),
                 AgentAssistantBlock.ToolCall("", "", ""),
             ),
             stopReason = AssistantStopReason.TOOL_USE,
             rawStopReason = "tool_calls",
-        )        val provider = ScriptedProvider(
+        )
+        val provider = ScriptedProvider(
             firstResponse,
             assistant(content = "recovered", finishReason = "stop"),
         )
@@ -484,8 +593,8 @@ class AgentModelClientLoopTest {
 
         assertEquals(
             listOf(
-                "duplicate" to "set_clipboard",
-                "duplicate_1" to "set_clipboard",
+                "duplicate" to "get_current_context",
+                "duplicate_1" to "get_current_context",
             ),
             executed,
         )
@@ -508,8 +617,8 @@ class AgentModelClientLoopTest {
             assistant(
                 finishReason = "tool_calls",
                 toolCalls = listOf(
-                    toolCall("call-1", "set_clipboard", "{}"),
-                    toolCall("call-2", "set_clipboard", "{}"),
+                    toolCall("call-1", "observe_screen", "{}"),
+                    toolCall("call-2", "get_current_context", "{}"),
                 ),
             ),
             assistant(content = "看到了", finishReason = "stop"),
@@ -551,11 +660,11 @@ class AgentModelClientLoopTest {
         val provider = ScriptedProvider(
             assistant(
                 finishReason = "tool_calls",
-                toolCalls = listOf(toolCall("observe", "set_clipboard", "{}")),
+                toolCalls = listOf(toolCall("observe", "observe_screen", "{}")),
             ),
             assistant(
                 finishReason = "tool_calls",
-                toolCalls = listOf(toolCall("tap", "set_clipboard", "{\"text\":\"已确认\"}")),
+                toolCalls = listOf(toolCall("tap", "tap", "{\"x\":10,\"y\":20}")),
             ),
             assistant(content = "完成", finishReason = "stop"),
         )
@@ -566,7 +675,7 @@ class AgentModelClientLoopTest {
             toolExecutor = AgentModelClient.ToolExecutor { call ->
                 AgentModelClient.ToolResult(
                     content = JSONObject().put("ok", true).toString(),
-                    images = if (call.id == "observe") {
+                    images = if (call.name == "observe_screen") {
                         listOf(
                             AgentModelClient.ModelImage(
                                 reference = screenshot,
@@ -596,11 +705,11 @@ class AgentModelClientLoopTest {
         val provider = ScriptedProvider(
             assistant(
                 finishReason = "tool_calls",
-                toolCalls = listOf(toolCall("observe-1", "set_clipboard", "{}")),
+                toolCalls = listOf(toolCall("observe-1", "observe_screen", "{}")),
             ),
             assistant(
                 finishReason = "tool_calls",
-                toolCalls = listOf(toolCall("observe-2", "set_clipboard", "{}")),
+                toolCalls = listOf(toolCall("observe-2", "observe_screen", "{}")),
             ),
             assistant(content = "完成", finishReason = "stop"),
         )
@@ -636,7 +745,7 @@ class AgentModelClientLoopTest {
         val calls = listOf(
             toolCall("write", "write_file", """{"path":"note.md","content":"内容","identity":"USER","extra":true}"""),
             toolCall("read", "read_file", """{"path":"note.md","start_line":1,"offset_bytes":0,"max_bytes":1000000}"""),
-            toolCall("missing", "set_clipboard", "{}"),
+            toolCall("missing", "tap", "{}"),
         )
         val provider = ScriptedProvider(
             assistant(finishReason = "tool_calls", toolCalls = calls),
@@ -762,7 +871,7 @@ class AgentModelClientLoopTest {
             val provider = ScriptedProvider(
                 assistant(
                     finishReason = finishReason,
-                    toolCalls = listOf(toolCall("call-1", "set_clipboard", "{}")),
+                    toolCalls = listOf(toolCall("call-1", "get_current_context", "{}")),
                 ),
                 assistant(content = "完成", finishReason = "stop"),
             )
@@ -790,7 +899,8 @@ class AgentModelClientLoopTest {
                     assistant(
                         finishReason = "tool_calls",
                         reasoning = "先检查状态",
-                        toolCalls = listOf(toolCall("call-1", "set_clipboard", "{}")),                    )
+                        toolCalls = listOf(toolCall("call-1", "get_current_context", "{}")),
+                    )
                 },
                 { _, _ -> error("provider disconnected") },
             ),
@@ -818,7 +928,7 @@ class AgentModelClientLoopTest {
             { _, _ ->
                 assistant(
                     finishReason = "tool_calls",
-                    toolCalls = listOf(toolCall("call-$index", "set_clipboard", "{}")),
+                    toolCalls = listOf(toolCall("call-$index", "get_current_context", "{}")),
                 )
             }
         } + listOf<(ProviderRequest, AgentRunController) -> AgentMessage.Assistant>(
@@ -869,9 +979,10 @@ class AgentModelClientLoopTest {
                         assistant(
                             finishReason = "tool_calls",
                             reasoning = "先观察",
-                            toolCalls = listOf(toolCall("observe-1", "set_clipboard", "{}")),
+                            toolCalls = listOf(toolCall("observe-1", "get_current_context", "{}")),
                         ),
-                    )                    2 -> {
+                    )
+                    2 -> {
                         onEvent(ProviderEvent.BlockDelta(AssistantBlockKind.THINKING, 0, "失败的思考"))
                         onEvent(ProviderEvent.BlockDelta(AssistantBlockKind.TEXT, 1, "半截回答"))
                         onEvent(ProviderEvent.BlockDelta(AssistantBlockKind.TOOL_CALL, 2, "半截参数"))
@@ -1038,13 +1149,13 @@ class AgentModelClientLoopTest {
                 { _, _ ->
                     assistant(
                         finishReason = "tool_calls",
-                        toolCalls = listOf(toolCall("obs_1", "set_clipboard", "{}")),
+                        toolCalls = listOf(toolCall("obs_1", "observe_screen", """{"include_screenshot":true}""")),
                     )
                 },
                 { _, _ ->
                     assistant(
                         finishReason = "tool_calls",
-                        toolCalls = listOf(toolCall("tap_1", "set_clipboard", "{\"text\":\"确认\"}")),
+                        toolCalls = listOf(toolCall("tap_1", "tap", """{"x":100,"y":200,"coordinate_space":"normalized"}""")),
                     )
                 },
                 { _, _ -> assistant(content = "操作完成", finishReason = "stop") },
@@ -1055,7 +1166,7 @@ class AgentModelClientLoopTest {
             config = modelConfig(),
             prompt = "帮我看屏幕",
             toolExecutor = AgentModelClient.ToolExecutor { call ->
-                if (call.id == "obs_1") {
+                if (call.name == "observe_screen") {
                     controller.steer("顺便点一下确认按钮")
                     AgentModelClient.ToolResult(
                         content = """{"ok":true,"observation_id":"o1"}""",

@@ -9,9 +9,9 @@ import io.github.mangi.eta.agent.model.AgentHttpClient
 import io.github.mangi.eta.agent.device.LocalNetworkPermission
 import io.github.mangi.eta.agent.web.AgentWebTools
 import io.github.mangi.eta.agent.web.WebHttpTransport
-import io.github.mangi.eta.agent.model.AgentSensitiveToolPolicy
-import io.github.mangi.eta.agent.model.AgentTerminalToolCatalog
-import io.github.mangi.eta.agent.model.AgentFileToolCatalog
+import io.github.mangi.eta.agent.model.provider.AgentModelClient
+import io.github.mangi.eta.agent.model.catalog.AgentTerminalToolCatalog
+import io.github.mangi.eta.agent.model.catalog.AgentFileToolCatalog
 import io.github.mangi.eta.agent.runtime.AgentAppContext
 import io.github.mangi.eta.agent.runtime.AgentRunCancelledException
 import io.github.mangi.eta.agent.runtime.GuiControlCoordinator
@@ -83,17 +83,22 @@ internal class AgentLocalTools(
         io.github.mangi.eta.agent.media.ModelImageBudget.DEFAULT
     },
     browserSession: AgentBrowserSession? = null,
+    browserSessionProvider: (() -> AgentBrowserSession)? = null,
+    terminalExecutionContextOverride: TerminalExecutionContext? = null,
 ) : AgentModelClient.ToolExecutor, AutoCloseable {
 
     private val closed = AtomicBoolean(false)
-    private val browserSessionRef = lazy { browserSession ?: AgentBrowserSession() }
+    private val browserSessionRef = lazy {
+        browserSessionProvider?.invoke() ?: browserSession ?: AgentBrowserSession()
+    }
     private val imageTools = AgentImageTools(context, imageBudgetProvider)
     private val webTools = AgentWebTools(
         transport = WebHttpTransport(AgentHttpClient.client),
         localNetworkAccess = { LocalNetworkPermission.accessState(context).name.lowercase(Locale.ROOT) },
         runtimeConfig = { runBlocking { WebToolsSettingsRepository.resolveRuntimeConfig(context) } },
     )
-    val terminalExecutionContext = LinuxEnvironmentSettingsRepository.current(context).terminalEnvironment.let { environment ->
+    val terminalExecutionContext = terminalExecutionContextOverride
+        ?: LinuxEnvironmentSettingsRepository.current(context).terminalEnvironment.let { environment ->
         TerminalExecutionContext(
             linuxEnvironment = environment,
             linuxRootfsPath = LinuxEnvironmentPaths.rootfsDir(context, checkNotNull(environment.linuxDistribution)).absolutePath,
@@ -148,7 +153,6 @@ internal class AgentLocalTools(
             if (!isToolEnabled(toolCall.name)) {
                 return@runCatching AgentModelClient.ToolResult(
                     content = errorResult("TOOL_DISABLED", "工具 ${toolCall.name} 已在工具列表中关闭，本次未执行"),
-                    sensitive = AgentSensitiveToolPolicy.isSensitive(toolCall.name),
                 )
             }
             memoryToolPermissionError(toolCall.name)?.let { return@runCatching it }
@@ -202,12 +206,6 @@ internal class AgentLocalTools(
                     message = throwable.message ?: throwable.javaClass.simpleName
                 )
             )
-        }.let { result ->
-            if (result.sensitive || !AgentSensitiveToolPolicy.isSensitive(toolCall.name)) {
-                result
-            } else {
-                result.copy(sensitive = true)
-            }
         }
 
     private fun terminalTool(block: () -> String): String {

@@ -3,7 +3,7 @@ package io.github.mangi.eta.agent.tool
 import android.content.Context
 import android.content.ClipData
 import android.content.ClipboardManager
-import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.runtime.GuiControlCoordinator
 import io.github.mangi.eta.core.AgentLogger
@@ -111,7 +111,6 @@ class AgentLocalToolsPermissionTest {
         )
 
         assertEquals("MEMORY_DISABLED", JSONObject(result.content).getString("code"))
-        assertEquals(true, result.sensitive)
         tools.close()
     }
 
@@ -121,7 +120,6 @@ class AgentLocalToolsPermissionTest {
         try {
             val result = tools.execute(AgentModelClient.ToolCall("write", "memory_write", "{}"))
             assertEquals("REAL_MEMORY_READ_ONLY", JSONObject(result.content).getString("code"))
-            assertTrue(result.sensitive)
         } finally {
             tools.close()
         }
@@ -224,7 +222,6 @@ class AgentLocalToolsPermissionTest {
         )
         val json = JSONObject(result.content)
         assertEquals("TOOL_DISABLED", json.getString("code"))
-        assertTrue(result.sensitive)
         tools.close()
     }
 

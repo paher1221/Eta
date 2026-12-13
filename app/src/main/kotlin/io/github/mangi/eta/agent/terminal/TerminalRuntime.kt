@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import java.io.File
+import io.github.mangi.eta.agent.terminal.linux.LinuxEnvironmentPaths
 
 internal enum class LinuxExecutionBackend(val wireName: String) {
     CHROOT("chroot"),
@@ -28,6 +29,11 @@ internal object TerminalRuntime {
             releaseLease = { AgentExecutionService.release("terminal-background-commands") },
             onCompleted = { BackgroundCommandNotification.show(app, it) },
             completionNotificationsEnabled = { app.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled() },
+            onActiveChanged = { tasks ->
+                AgentExecutionService.updateBackgroundCommands(
+                    tasks.sortedByDescending { it.startedAt }.map { it.description.ifBlank { it.command } },
+                )
+            },
         ).also { backgroundJobs = it }
     }
 
@@ -57,8 +63,10 @@ internal object TerminalRuntime {
         else -> "user"
     }
 
+    /** 终端会话的默认 Android 目录，与 Agent 共用 [TerminalExecutionContext.androidWorkspaceFor] 的规则。 */
     fun workspace(identity: String): String =
-        if (identity == "root") ROOT_WORKSPACE_PATH else userWorkspacePath
+        appContext?.let { TerminalExecutionContext.capture(it).androidWorkspaceFor(identity) }
+            ?: if (identity == "root") ROOT_WORKSPACE_PATH else userWorkspacePath
 
     fun nativeExecutable(name: String): File? = nativeLibraryDir?.let { File(it, name) }
         ?.takeIf { it.isFile && it.canExecute() }

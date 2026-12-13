@@ -2,6 +2,8 @@ package io.github.mangi.eta.agent.terminal
 
 import io.github.mangi.eta.core.AgentLogger
 import kotlin.concurrent.thread
+import io.github.mangi.eta.agent.terminal.linux.LinuxEnvironmentPaths
+import io.github.mangi.eta.agent.terminal.linux.SharedFolderMount
 
 /**
  * 控制台会话控制器：PTY 字节流原样透传，无状态行协议、无输出截断。
@@ -60,6 +62,7 @@ internal class ConsoleSessionController(
         onOutput: (sessionId: String, chunk: ByteArray) -> Unit,
         onExit: (sessionId: String) -> Unit,
         identity: String? = null,
+        cwd: String? = null,
     ): OpenResult {
         synchronized(sessionLock) {
             pruneDeadSessionsLocked()
@@ -117,10 +120,14 @@ internal class ConsoleSessionController(
             // 落到环境默认工作目录；clear 清掉这条引导命令本身的回显。
             // 用户工具的安装器常把 PATH 写进 profile；控制台 shell 不是 login shell，这里显式补齐。
             val defaultCwd = if (environment.isLinux) "/workspace" else TerminalRuntime.workspace(identity)
+            // 项目目录可能尚未创建或当前身份无权访问，进不去时落回环境默认目录。
+            val enterCwd = cwd?.takeIf { it.isNotBlank() }
+                ?.let { "{ cd ${shellQuote(it)} 2>/dev/null || cd ${shellQuote(defaultCwd)}; }" }
+                ?: "cd ${shellQuote(defaultCwd)}"
             val bootstrap = "mkdir -p ${shellQuote(defaultCwd)}; " +
                 "[ -f /etc/profile ] && . /etc/profile; " +
                 "[ -f \"\$HOME/.profile\" ] && . \"\$HOME/.profile\"; " +
-                "cd ${shellQuote(defaultCwd)} && clear\n"
+                "$enterCwd && clear\n"
             runCatching {
                 process.outputStream.write(PtyInputFrames.data(bootstrap.toByteArray(Charsets.UTF_8)))
                 process.outputStream.flush()

@@ -463,7 +463,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             guiControl = guiControl,
             currentPermissions = ::currentRuntimePermissions,
             snapshotRequest = run::snapshotRequest,
-            onAcceptedEvent = { event ->
+            onAcceptedEvent = { event, _ ->
                 handleAcceptedRunEvent(run, event)
             },
             persistArtifacts = ::persistRunArtifacts,

@@ -5,7 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Parcel
-import io.github.mangi.eta.ui.app.ArchivedConversationRequest
+import io.github.mangi.eta.ui.state.ArchivedConversationRequest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +34,7 @@ class MainActivityLaunchRequestsTest {
             conversationId = "conversation",
             archivedConversation = ArchivedConversationRequest("source", "archive"),
             terminal = true,
+            mcpServerHost = true,
         )
 
         val restored = MainActivityLaunchRequests.restore(
@@ -61,6 +62,10 @@ class MainActivityLaunchRequestsTest {
         assertEquals(
             MainActivityLaunchRequests(terminal = true),
             restored.accept(Intent(MainActivity.ACTION_OPEN_TERMINAL)),
+        )
+        assertEquals(
+            MainActivityLaunchRequests(mcpServerHost = true),
+            restored.accept(Intent(MainActivity.ACTION_OPEN_MCP_SERVER_HOST)),
         )
         assertEquals(
             MainActivityLaunchRequests(archivedConversation = ArchivedConversationRequest("source", "archive")),

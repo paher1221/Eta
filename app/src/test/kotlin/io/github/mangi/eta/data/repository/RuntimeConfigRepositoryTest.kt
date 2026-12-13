@@ -1,10 +1,12 @@
 package io.github.mangi.eta.data.repository
 
-import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.provider.AgentModelClient
+import io.github.mangi.eta.data.model.ApiProtocol
 import io.github.mangi.eta.data.model.ConversationTitleSettings
 import io.github.mangi.eta.data.model.CustomHeader
 import io.github.mangi.eta.data.model.Model
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
+import io.github.mangi.eta.data.model.ModelSource
 import io.github.mangi.eta.data.model.OpenAiCompatibleProviderSetting
 import io.github.mangi.eta.data.model.ProviderTypes
 import io.github.mangi.eta.data.model.ProviderSourceTypes
@@ -46,7 +48,13 @@ class RuntimeConfigRepositoryTest {
         )
         val config = RuntimeConfigRepository.buildRuntimeConfig(
             provider,
-            Model(id = "local-model", modelId = "fixture-model", displayName = "测试"),
+            Model(
+                id = "local-model",
+                modelId = "fixture-model",
+                displayName = "测试",
+                apiProtocolOverride = ApiProtocol.ANTHROPIC_MESSAGES.wireId,
+                baseUrlOverride = "https://untrusted-model.invalid/anthropic/v1",
+            ),
         )
 
         assertEquals("https://cli-chat-proxy.grok.com/v1", config.baseUrl)
@@ -174,4 +182,79 @@ class RuntimeConfigRepositoryTest {
         assertEquals(ReasoningEffort.OFF, plainAuto.reasoningEffort)
         assertFalse(plainAuto.thinkingEnabled)
     }
-}
+
+    @Test
+    fun modelProtocolAndBaseUrlOverrideTakesEffectForApiKeyProvider() {
+        val provider = OpenAiCompatibleProviderSetting(
+            id = "gateway",
+            name = "Gateway",
+            baseUrl = "https://gateway.example/v1",
+            apiKey = "key",
+            endpointMode = OpenAiEndpointMode.RESPONSES,
+            hostedWebSearchEnabled = true,
+        )
+        val anthropicModel = Model(
+            id = "m-claude",
+            modelId = "anthropic/claude",
+            displayName = "Claude",
+            apiProtocolOverride = ApiProtocol.ANTHROPIC_MESSAGES.wireId,
+            baseUrlOverride = "https://gateway.example/anthropic/v1",
+        )
+        val config = RuntimeConfigRepository.buildRuntimeConfig(provider, anthropicModel)
+
+        assertEquals(ProviderTypes.ANTHROPIC, config.providerType)
+        assertEquals("https://gateway.example/anthropic/v1", config.baseUrl)
+        assertEquals("", config.openAiEndpointMode)
+        assertFalse(config.hostedWebSearchEnabled)
+    }
+
+    @Test
+    fun visionSupportReflectsAuthoritativeCatalogAndRemoteMetadataWithoutBlockingManualModels() {
+        val provider = OpenAiCompatibleProviderSetting(
+            id = "gateway",
+            name = "Gateway",
+            baseUrl = "https://gateway.example/v1",
+            apiKey = "key",
+        )
+        val catalogTextOnly = Model(
+            id = "cat-text",
+            modelId = "glm-5.3",
+            displayName = "GLM-5.3",
+            inputModalities = listOf(Model.TEXT_MODALITY),
+            source = ModelSource.CATALOG,
+        )
+        val catalogVision = Model(
+            id = "cat-vision",
+            modelId = "glm-5v-turbo",
+            displayName = "GLM-5V-Turbo",
+            inputModalities = listOf(Model.TEXT_MODALITY, Model.IMAGE_MODALITY),
+            source = ModelSource.CATALOG,
+        )
+        val remoteExplicitNoVision = Model(
+            id = "remote-no-vision",
+            modelId = "deepseek-v4-pro",
+            displayName = "DeepSeek V4 Pro",
+            attachment = false,
+            source = ModelSource.REMOTE,
+        )
+        val remoteUnknownModalities = Model(
+            id = "remote-unknown",
+            modelId = "custom-vlm",
+            displayName = "Custom VLM",
+            inputModalities = listOf(Model.TEXT_MODALITY),
+            attachment = null,
+            source = ModelSource.REMOTE,
+        )
+        val manualModel = Model(
+            id = "manual",
+            modelId = "my-vlm",
+            displayName = "My VLM",
+            source = ModelSource.MANUAL,
+        )
+
+        assertFalse(RuntimeConfigRepository.buildRuntimeConfig(provider, catalogTextOnly).supportsImageInput)
+        assertEquals(true, RuntimeConfigRepository.buildRuntimeConfig(provider, catalogVision).supportsImageInput)
+        assertFalse(RuntimeConfigRepository.buildRuntimeConfig(provider, remoteExplicitNoVision).supportsImageInput)
+        assertEquals(true, RuntimeConfigRepository.buildRuntimeConfig(provider, remoteUnknownModalities).supportsImageInput)
+        assertEquals(true, RuntimeConfigRepository.buildRuntimeConfig(provider, manualModel).supportsImageInput)
+    }}

@@ -1,7 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
 import android.content.SharedPreferences
-import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.CustomBody
 import io.github.mangi.eta.data.model.ReasoningEffort
@@ -96,10 +96,8 @@ class AgentRuntimePolicyTest {
     }
 
     @Test
-    fun explicitReasoningInRequestIsNotSuppressedWhenDefaultThinkingPreferenceIsOff() {
-        val preferences = booleanPreferences { key, default ->
-            if (key == Prefs.Keys.AGENT_THINKING_ENABLED) false else default
-        }
+    fun explicitReasoningInRequestIsNotSuppressedByRuntimePermissions() {
+        val preferences = booleanPreferences { _, default -> default }
         val permissions = AgentRuntimePolicy.permissions(preferences)
         val constrained = AgentRuntimePolicy.constrain(
             config = modelConfig(

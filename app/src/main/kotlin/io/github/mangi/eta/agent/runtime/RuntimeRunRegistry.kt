@@ -1,9 +1,12 @@
 package io.github.mangi.eta.agent.runtime
 
-import io.github.mangi.eta.agent.model.AgentModelClient
-import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
+import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.CountDownLatch
+import io.github.mangi.eta.agent.runtime.archive.AgentExternalArchivePayload
+import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
+import io.github.mangi.eta.agent.runtime.ipc.AgentRuntimeWire
+import io.github.mangi.eta.agent.runtime.ipc.AgentUiHandoffPayload
 
 /** 请求摄取前占位；同一会话直到终态提交完成都只有一个写入者。 */
 internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
@@ -30,7 +33,18 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
         @Volatile var preparing: Boolean = true
             private set
         @Volatile var guiStatus: GuiControlStatus? = null
-        @Volatile var status: AgentOverlayStatus = AgentOverlayStatus.Reasoning
+        @Volatile var hasUsedGuiOverlay: Boolean = false
+        @Volatile var finalizing: Boolean = false
+            private set
+        var hasExecutedForegroundTool: Boolean = false
+        var completedContext: CompletedContext? = null
+
+        val isEnding: Boolean
+            get() = finalizing || session.isCommitting || session.isTerminal
+
+        fun markFinalizing() {
+            finalizing = true
+        }
         internal var predecessors: List<Run> = emptyList()
         private val terminal = CountDownLatch(1)
 

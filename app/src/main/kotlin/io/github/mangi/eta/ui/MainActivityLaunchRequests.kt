@@ -6,8 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.core.content.IntentCompat
-import io.github.mangi.eta.ui.app.ArchivedConversationRequest
-
+import io.github.mangi.eta.ui.state.ArchivedConversationRequest
 internal fun conversationHandoffStartMode(): Int =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
         ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
@@ -29,9 +28,11 @@ internal data class MainActivityLaunchRequests(
     val scheduledTaskId: String? = null,
     val sharedContent: IncomingShareRequest? = null,
     val terminal: Boolean = false,
+    val mcpServerHost: Boolean = false,
 ) {
     fun accept(intent: Intent?): MainActivityLaunchRequests = when (intent?.action) {
         MainActivity.ACTION_OPEN_TERMINAL -> copy(terminal = true)
+        MainActivity.ACTION_OPEN_MCP_SERVER_HOST -> copy(mcpServerHost = true)
         MainActivity.ACTION_OPEN_CONVERSATION_ID -> copy(
             conversationId = intent.nonBlankExtra(MainActivity.EXTRA_CONVERSATION_ID),
         )
@@ -67,6 +68,7 @@ internal data class MainActivityLaunchRequests(
                 putString("share_text", share.text)
             }
             putBoolean("terminal", terminal)
+            putBoolean("mcp_server_host", mcpServerHost)
         })
     }
 
@@ -99,6 +101,7 @@ internal data class MainActivityLaunchRequests(
                     )
                 } else null,
                 terminal = saved.getBoolean("terminal"),
+                mcpServerHost = saved.getBoolean("mcp_server_host"),
             )
         }
     }

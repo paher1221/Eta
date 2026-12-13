@@ -7,7 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
@@ -29,10 +29,13 @@ class AgentBrowserActivity : ComponentActivity() {
         lifecycleScope.launch {
             val initialAppearance = AppearanceSettingsRepository.settings()
             setContent {
-                val appearance by AppearanceSettingsRepository.settingsFlow().collectAsState(initialAppearance)
+                val appearance by AppearanceSettingsRepository.settingsFlow().collectAsStateWithLifecycle(initialValue = initialAppearance)
                 AgentAppTheme(
                     appearance = appearance,
                     provideGlassHost = true,
+                    // 浏览器窗口内嵌硬件加速 WebView，动态挂载/卸载根级 layerBackdrop 离屏录制会引发网页闪烁；
+                    // 保留 TopLayer 与弹窗宿主，菜单与对话框使用 Miuix 实色容器 + 描边阴影回退。
+                    captureSceneBackdrop = false,
                     onResolvedDarkModeChange = { isDark ->
                         val style = if (isDark) {
                             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)

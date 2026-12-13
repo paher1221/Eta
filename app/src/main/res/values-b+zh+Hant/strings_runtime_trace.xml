@@ -594,70 +594,7 @@
     <string name="trace_phone_field_description">說明</string>
     <string name="trace_phone_field_reminders">提醒</string>
 
-    <!-- AgentPhoneToolCatalog & PersonalSearchTools -->
-    <string name="tool_cat_get_flashlight_title">手電筒狀態</string>
-    <string name="tool_cat_get_flashlight_desc">查詢手電筒實際狀態及是否被相機佔用。</string>
-    <string name="tool_cat_set_flashlight_title">設定手電筒</string>
-    <string name="tool_cat_set_flashlight_desc">開啟或關閉手電筒並透過系統回呼驗證；已處於目標狀態時不重複切換。</string>
-    <string name="tool_cat_get_device_state_title">查詢系統開關</string>
-    <string name="tool_cat_get_device_state_desc">查詢指定系統開關，不用 GUI。</string>
-    <string name="tool_cat_get_display_state_title">顯示狀態</string>
-    <string name="tool_cat_get_display_state_desc">查詢亮度、自動亮度、旋轉與自動關閉螢幕時間。</string>
-    <string name="tool_cat_set_brightness_title">設定亮度</string>
-    <string name="tool_cat_set_brightness_desc">依系統亮度滑桿百分比設定並讀回驗證；不支援可靠百分比介面時明確失敗。</string>
-    <string name="tool_cat_set_screen_timeout_title">設定自動關閉螢幕時間</string>
-    <string name="tool_cat_set_screen_timeout_desc">設定無操作後的自動關閉螢幕秒數，並讀回驗證。</string>
-    <string name="tool_cat_get_sound_state_title">聲音狀態</string>
-    <string name="tool_cat_get_sound_state_desc">讀取各類音量、響鈴及勿擾狀態。</string>
-    <string name="tool_cat_set_sound_mode_title">設定響鈴模式</string>
-    <string name="tool_cat_set_sound_mode_desc">設定正常、靜音或震動模式並驗證；一般身分可能需要勿擾存取權限。</string>
-    <string name="tool_cat_set_do_not_disturb_title">設定勿擾模式</string>
-    <string name="tool_cat_set_do_not_disturb_desc">直接設定勿擾原則並讀回驗證。</string>
-    <string name="tool_cat_get_hotspot_title">熱點狀態</string>
-    <string name="tool_cat_get_hotspot_desc">查詢網路共享熱點是否開啟；需要系統提供相容介面。</string>
-    <string name="tool_cat_set_hotspot_title">設定個人熱點</string>
-    <string name="tool_cat_set_hotspot_desc">使用現有熱點設定開啟或關閉網路共享，不變更名稱與密碼。</string>
-    <string name="tool_cat_list_calendars_title">可用日曆</string>
-    <string name="tool_cat_list_calendars_desc">列出目前使用者可寫入的日曆 ID 與名稱；建立時必須選擇真實日曆，不能猜測 calendar_id。</string>
-    <string name="tool_cat_read_calendar_event_title">日程詳情</string>
-    <string name="tool_cat_read_calendar_event_desc">依原始 event_id 讀取即時事件與提醒；不得使用 DMP 文件 ID。</string>
-    <string name="tool_cat_create_calendar_event_title">建立日程</string>
-    <string name="tool_cat_create_calendar_event_desc">直接建立日程與提醒，交易完成後讀回確認。一次性日程使用起訖時間；全天事件使用 UTC 零點與排他的結束零點。逾時後先查詢，不要重複建立。</string>
-    <string name="tool_cat_create_calendar_events_title">批次建立日程</string>
-    <string name="tool_cat_create_calendar_events_desc">一次建立同一日曆中的多筆日程與提醒；先校驗全部參數，再於同一交易中寫入並逐筆核對。最多 30 筆，結果未確認時先查詢，不要重複建立。</string>
-    <string name="tool_cat_update_calendar_event_title">修改日程</string>
-    <string name="tool_cat_update_calendar_event_desc">依原始 event_id 修改日程欄位與提醒，並讀回確認；修改時間須同時給出起訖時間。目前不修改重複事件。</string>
-    <string name="tool_cat_delete_calendar_event_title">刪除日程</string>
-    <string name="tool_cat_delete_calendar_event_desc">刪除精確原始 event_id；重複事件必須明確 scope=series，不能把索引 ID 當作事件 ID。</string>
-    <string name="tool_cat_update_alarm_time_title">修改鬧鐘時間</string>
-    <string name="tool_cat_update_alarm_time_desc">依 alarm_id 修改小時與分鐘，保留原啟用狀態並驗證。</string>
-    <string name="tool_cat_set_alarm_enabled_title">鬧鐘開關</string>
-    <string name="tool_cat_set_alarm_enabled_desc">啟用或關閉精確 alarm_id，讀回驗證；不依模糊時間匹配多個鬧鐘。</string>
-    <string name="tool_cat_delete_alarm_title">刪除鬧鐘</string>
-    <string name="tool_cat_delete_alarm_desc">刪除精確 alarm_id 後核對；不得使用 DMP 索引 ID。</string>
-    <string name="tool_cat_create_note_title">建立便籤</string>
-    <string name="tool_cat_create_note_desc">直接建立系統便籤，解析實際結果 UUID 並讀回；回傳未確認時不能重複建立。</string>
-    <string name="tool_cat_read_note_title">便籤詳情</string>
-    <string name="tool_cat_read_note_desc">依原始 note_id UUID 讀取便籤正文；不能使用 DMP 文件 ID。</string>
-    <string name="tool_cat_delete_note_title">回收便籤</string>
-    <string name="tool_cat_delete_note_desc">依原始 note_id UUID 將便籤移入資源回收筒並驗證，不是永久刪除。</string>
 
-    <string name="tool_cat_search_bills_title">查詢帳單</string>
-    <string name="tool_cat_search_bills_desc">依商戶、內容與時間尋找帳單記錄。</string>
-    <string name="tool_cat_search_todos_title">查詢待辦線索</string>
-    <string name="tool_cat_search_todos_desc">查詢系統從個人資訊中提取的待辦線索，未識別時間的記錄無法依時間命中。</string>
-    <string name="tool_cat_search_calendar_todos_title">查詢日曆待辦</string>
-    <string name="tool_cat_search_calendar_todos_desc">查詢日曆中的待辦及其排定時間。</string>
-    <string name="tool_cat_search_memory_collections_title">查詢記憶合集</string>
-    <string name="tool_cat_search_memory_collections_desc">尋找已儲存的記憶合集，不支援業務時間篩選。</string>
-    <string name="tool_cat_search_daily_events_title">查詢生活事件</string>
-    <string name="tool_cat_search_daily_events_desc">尋找系統記錄或推斷的生活事件，不把推斷當成確認事實。</string>
-    <string name="tool_cat_search_flights_title">查詢航班行程</string>
-    <string name="tool_cat_search_flights_desc">依航班、機場與預計起飛時間檢索行程。</string>
-    <string name="tool_cat_search_hotels_title">查詢飯店預訂</string>
-    <string name="tool_cat_search_hotels_desc">依飯店、地址、訂單與入住時間檢索預訂。</string>
-    <string name="tool_cat_search_trains_title">查詢火車行程</string>
-    <string name="tool_cat_search_trains_desc">依車次、車站與出發時間檢索行程。</string>
 
     <!-- AgentLoop errors -->
     <string name="loop_err_reply_rewrite_tool_call">改寫回覆時模型請求了工具，已停止；原回覆未變更。</string>

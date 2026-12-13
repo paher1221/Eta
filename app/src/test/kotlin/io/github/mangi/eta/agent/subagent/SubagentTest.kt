@@ -1007,7 +1007,8 @@ class SubagentTest {
     @Test
     fun subagentSemanticNamesReserveUniquelyRejectInvalidAndSkipTakenAgentOrdinals() {
         val scopeKey = "test-semantic-names-scope"
-        SubagentSessionStore.clearConversation(scopeKey)        try {
+        SubagentSessionStore.clearConversation(scopeKey)
+        try {
             val executor = SubagentExecutor(
                 sessionScopeKey = scopeKey,
                 parentController = AgentRunController(),

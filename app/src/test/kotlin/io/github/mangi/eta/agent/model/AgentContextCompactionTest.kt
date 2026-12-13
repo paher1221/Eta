@@ -540,82 +540,6 @@ class AgentContextCompactionTest {
         assertTrue(summaryMsg.content.contains(AgentConversationToolCatalog.READ_HISTORY))
     }
 
-    @Test
-    fun repeatedCompactionsIncrementArchiveIdAndFallBackIfModelAttemptsToolCall() {
-        val firstMessages = typedHistory()
-        val firstCompacted = AgentContextCompactor(
-            config = config,
-            provider = provider { _, _ -> response("第一段摘要。") },
-            controller = AgentRunController(),
-            mainTools = AgentToolDefinition.fromJsonArray(
-                AgentToolCatalog.build(terminalTools = false, browserTools = false),
-            ),
-            mainSessionId = "s1",
-            enableCacheReuse = true,
-        ).compactWithOutcome(firstMessages, 1)
-        assertEquals("fold-1", firstCompacted.archiveId)
-
-        val secondMessages = firstCompacted.messages.toMutableList().apply {
-            add(AgentMessage.userText("新一轮任务"))
-            add(AgentMessage.assistant(content = "后续结果 ".repeat(1500)))
-        }
-        var attempts = 0
-        val secondCompacted = AgentContextCompactor(
-            config = config,
-            provider = provider { request, emit ->
-                attempts++
-                if (attempts == 1) {
-                )
-            } else {
-                emit(ProviderEvent.Usage(AgentTokenUsage(inputTokens = 4_000, cachedTokens = 2_000)))
-                response("全部完成")
-            }
-        }
-        val result = AgentModelClient.complete(
-            config = config.copy(contextWindow = 50_000),
-            prompt = "当前问题",
-            toolExecutor = AgentModelClient.ToolExecutor {
-                AgentModelClient.ToolResult(
-                    content = """{"ok":true}""",
-                    images = listOf(
-                        AgentModelClient.ModelImage("data:image/png;base64,PRIVATE_OBS_IMAGE", "image/png", 16),
-                    ),
-                )
-            },
-            history = history,
-            provider = provider,
-            sessionId = "stable-conv-session",
-            assistantScreenContext = "PRIVATE_AUTOMATIC_SCREEN_CONTENT",
-            onEvent = events::add,
-        )
-
-        assertEquals("全部完成", result.content)
-        val mainRound1 = capturedRequests.first { it.purpose == ProviderRequestPurpose.CHAT }
-        val compactionReq = capturedRequests.first { it.purpose == ProviderRequestPurpose.COMPACTION }
-        assertEquals("stable-conv-session", compactionReq.sessionId)
-        assertEquals(mainRound1.effectiveTools.toString(), compactionReq.effectiveTools.toString())
-        assertEquals(mainRound1.messages[0], compactionReq.messages[0])
-        assertFalse(compactionReq.messages.toString().contains("PRIVATE_OBS_IMAGE"))
-        assertFalse(compactionReq.messages.toString().contains("PRIVATE_AUTOMATIC_SCREEN_CONTENT"))
-        assertTrue(compactionReq.messages.toString().contains("历史任务 1"))
-        assertTrue(compactionReq.messages.toString().contains("当前问题"))
-        assertEquals(
-            AgentUserTurnOrigin.COMPACTION_PROMPT,
-            (compactionReq.messages.last() as AgentMessage.User).origin,
-        )
-        val completedCompaction = events.filterIsInstance<AgentEvent.ContextCompaction>()
-            .single { it.phase == AgentEvent.ContextCompaction.PHASE_COMPLETED }
-        assertEquals("fold-1", completedCompaction.archiveId)
-        assertEquals(45_500, completedCompaction.usage?.inputTokens)
-        assertEquals(44_000, completedCompaction.usage?.cachedTokens)
-        assertEquals(300, completedCompaction.usage?.cacheWriteTokens)
-        assertEquals(AgentTokenUsage.REQUEST_KIND_COMPACTION, completedCompaction.usage?.requestKind)
-        val snapshot = checkNotNull(result.contextSnapshot)
-        val summaryMsg = snapshot.messages.first { it.contextSummary }
-        assertEquals("fold-1", summaryMsg.compactionArchiveId)
-        assertTrue(summaryMsg.content.contains("fold-1"))
-        assertTrue(summaryMsg.content.contains(AgentConversationToolCatalog.READ_HISTORY))
-    }
 
     @Test
     fun repeatedCompactionsIncrementArchiveIdAndFallBackIfModelAttemptsToolCall() {
@@ -642,6 +566,8 @@ class AgentContextCompactionTest {
             provider = provider { request, emit ->
                 attempts++
                 if (attempts == 1) {
+                    assertTrue(request.tools.isNotEmpty())
+                    emit(ProviderEvent.BlockStart(AssistantBlockKind.TOOL_CALL, 0, "c1", "get_current_context"))
                     response("")
                 } else {
                     assertEquals(0, request.tools.size)

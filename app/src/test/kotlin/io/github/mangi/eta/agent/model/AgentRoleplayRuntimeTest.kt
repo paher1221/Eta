@@ -114,55 +114,6 @@ class AgentRoleplayRuntimeTest {
         var executions = 0
         var transcriptCommits = 0
         val provider = provider {
-            assertTrue("memory_get" in names)
-            assertFalse("memory_write" in names)
-            assertTrue(CharacterMemoryTools.WRITE in names)
-            reply("我们走吧。")
-        }
-        val response = AgentModelClient.complete(
-            config = config(),
-            prompt = "同行",
-            roleplayContext = context,
-            memoryContext = AgentMemoryContextBuilder.empty(null),
-            additionalTools = JSONArray().also(CharacterMemoryTools::appendSchemas),
-            provider = provider,
-            toolExecutor = { error("本次不应执行工具") },
-            sessionId = "conversation",
-            operationId = "run-one",
-        )
-        assertEquals("assistant-run-one-1", response.transcript.single().messageId)
-    }
-
-    @Test
-    fun rewriteProducesOnlyTextWithoutReplacingMainContextOrExecutingTools() {
-        var snapshots = 0
-        val provider = provider { request ->
-            assertEquals(ProviderRequestPurpose.REPLY_REWRITE, request.purpose)
-            assertEquals(0, request.effectiveTools.size)
-            assertFalse(request.effectiveConfig.hostedWebSearchEnabled)
-            assertEquals("", request.effectiveConfig.extraBodyJson)
-            assertTrue(request.messages.toString().contains("原来的实际结果"))
-            reply("改写后的结果")
-        }
-        val result = AgentModelClient.complete(
-            config = config().copy(hostedWebSearchEnabled = true, extraBodyJson = "{\"tools\":[{}]}"),
-            prompt = "原来的实际结果",
-            roleplayContext = roleplay(),
-            rewriteReply = true,
-            provider = provider,
-            toolExecutor = { error("改写不能执行任何工具") },
-            onContextSnapshot = { snapshots++ },
-        )
-        assertEquals("改写后的结果", result.content)
-        assertNull(result.contextSnapshot)
-        assertEquals(0, snapshots)
-    }
-
-    @Test
-    fun unexpectedToolCallDuringRewriteFailsBeforeExecutionOrTranscriptCommit() {
-        var executions = 0
-        var transcriptCommits = 0
-        val provider = provider {
         }
         val failure = assertThrows(AgentModelExecutionException::class.java) {
             AgentModelClient.complete(

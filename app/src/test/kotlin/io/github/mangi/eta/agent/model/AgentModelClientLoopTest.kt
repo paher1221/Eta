@@ -108,6 +108,8 @@ class AgentModelClientLoopTest {
         assertEquals(listOf("https://example.com/b", "https://example.com/a"), attachedSources.map { it.url })
         assertEquals(listOf("正文 B", "搜索结果 A"), attachedSources.map { it.title })
     }
+
+    @Test
     fun transientCapabilityLossDoesNotShrinkTheToolCatalogMidRun() {
         var hotspot = true
         val toolLists = mutableListOf<String>()
@@ -120,7 +122,8 @@ class AgentModelClientLoopTest {
                 toolLists += request.tools.toString()
                 assistant(content = "完成", finishReason = "stop")
             },
-        ))        AgentModelClient.complete(
+        ))
+        AgentModelClient.complete(
             modelConfig(),
             "看一下屏幕",
             AgentModelClient.ToolExecutor {
@@ -220,7 +223,8 @@ class AgentModelClientLoopTest {
                 assertTrue(request.messages.toString().contains("TOOL_NOT_AVAILABLE"))
                 assistant(content = "完成", finishReason = "stop")
             },
-        ))        AgentModelClient.complete(
+        ))
+        AgentModelClient.complete(
             config = modelConfig().copy(terminalTools = true),
             prompt = "开始",
             provider = provider,
@@ -466,7 +470,8 @@ class AgentModelClientLoopTest {
             ),
             stopReason = AssistantStopReason.TOOL_USE,
             rawStopReason = "tool_calls",
-        )        val provider = ScriptedProvider(
+        )
+        val provider = ScriptedProvider(
             firstResponse,
             assistant(content = "recovered", finishReason = "stop"),
         )

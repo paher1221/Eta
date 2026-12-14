@@ -213,7 +213,7 @@ class AgentModelClientLoopTest {
             },
             { request, _ ->
                 assertFalse(request.messages.toString().contains("相关应用私有文件与数据库"))
-                assertTrue(request.messages.toString().contains("当前尚未确认可用的设备 Root 授权"))
+                assertTrue(request.messages.toString().contains("Root 授权未确认"))
                 assertTrue(request.messages.toString().contains("identity=user"))
                 assistant(finishReason = "tool_calls", toolCalls = listOf(
                     toolCall("stale", "web_search", "{}"),

@@ -406,7 +406,8 @@
   <string name="ui_permission_health_3048bb">权限管理</string>
   <string name="ui_browse_the_web_da7afb">浏览网页</string>
   <string name="ui_check_memory_pressure_2d9600">查看内存压力</string>
-  <string name="ui_core_memory_injection_budget_48b5d5">自动读取上限</string>  <string name="ui_model_provider_e8c7f5">模型提供商</string>
+  <string name="ui_core_memory_injection_budget_48b5d5">自动读取上限</string>
+  <string name="ui_model_provider_e8c7f5">模型提供商</string>
   <string name="ui_model_management_183414">模型管理</string>
   <string name="ui_test_connection_10b7d8">测试连接</string>
   <string name="ui_add_custom_model_a5ddc0">添加自定义模型</string>
@@ -1098,7 +1099,8 @@
   <string name="suggestion_analyze_screen_prompt">截图并描述当前屏幕</string>
   <string name="suggestion_open_wechat_prompt">帮我打开微信</string>
   <string name="suggestion_browse_web_prompt">打开 Agent 浏览器，搜索并总结今天的科技新闻要点</string>
-  <string name="suggestion_memory_pressure_prompt">读取 /proc/meminfo 和 /proc/pressure/，重点分析 PSI（Pressure Stall Information）指标，总结当前内存压力和系统状态</string>  <string name="route_mcp_server_detail">MCP 服务器</string>
+  <string name="suggestion_memory_pressure_prompt">读取 /proc/meminfo 和 /proc/pressure/，重点分析 PSI（Pressure Stall Information）指标，总结当前内存压力和系统状态</string>
+  <string name="route_mcp_server_detail">MCP 服务器</string>
   <string name="mcp_add_server">添加服务器</string>
   <string name="mcp_group_external_servers">外部服务器</string>
   <string name="mcp_configured_servers">外部服务器 · %1$d</string>

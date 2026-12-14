@@ -412,7 +412,8 @@
   <string name="ui_permission_health_3048bb">Permissions</string>
   <string name="ui_browse_the_web_da7afb">Browse the web</string>
   <string name="ui_check_memory_pressure_2d9600">Check memory pressure</string>
-  <string name="ui_core_memory_injection_budget_48b5d5">Auto-loaded memory limit</string>  <string name="ui_model_provider_e8c7f5">Model providers</string>
+  <string name="ui_core_memory_injection_budget_48b5d5">Auto-loaded memory limit</string>
+  <string name="ui_model_provider_e8c7f5">Model providers</string>
   <string name="ui_model_management_183414">Model management</string>
   <string name="ui_test_connection_10b7d8">test connection</string>
   <string name="ui_add_custom_model_a5ddc0">Add custom model</string>
@@ -1120,7 +1121,8 @@
   <string name="suggestion_open_wechat_prompt">Open WeChat</string>
   <string name="suggestion_browse_web_prompt">Open Agent Browser, then search for and summarize today’s top technology news</string>
   <string name="suggestion_memory_pressure_prompt">Read /proc/meminfo and /proc/pressure/, focus on PSI (Pressure Stall Information), and summarize current memory pressure and system status</string>
-  <string name="route_mcp_servers" translatable="false">MCP</string>  <string name="route_mcp_server_detail">MCP server</string>
+  <string name="route_mcp_servers" translatable="false">MCP</string>
+  <string name="route_mcp_server_detail">MCP server</string>
   <string name="mcp_add_server">Add server</string>
   <string name="mcp_group_external_servers">External servers</string>
   <string name="mcp_configured_servers">External servers · %1$d</string>
@@ -1224,7 +1226,8 @@
   <string name="memory_discard">Discard</string>
   <string name="chat_character_input_hint">Say something to %1$s…</string>
   <string name="chat_character_typing">%1$s is replying…</string>
-  <string name="web_tools_settings_title">网页搜索与读取</string>  <string name="web_tools_configure_action">配置服务</string>
+  <string name="web_tools_settings_title">Web search &amp; reading</string>
+  <string name="web_tools_configure_action">配置服务</string>
   <string name="image_gen_settings_title">Image generation</string>
   <string name="image_gen_gallery_title">已生成图片</string>
   <string name="image_gen_configure_action">配置生图</string>

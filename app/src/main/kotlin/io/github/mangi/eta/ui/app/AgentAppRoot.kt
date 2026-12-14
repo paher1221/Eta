@@ -701,6 +701,11 @@ fun AgentAppRoot(
                 if (currentRoute() == AppRoute.CharacterPersona) onPop()
             }
         }
+        secondaryEntry<AppRoute.CharacterSystemPrompt>(swipeDismiss, showTopBarBackButton) {
+            CharacterSystemPromptScreen {
+                if (currentRoute() == AppRoute.CharacterSystemPrompt) onPop()
+            }
+        }
         secondaryEntry<AppRoute.CharacterMemory>(swipeDismiss, showTopBarBackButton) { route ->
             LaunchedEffect(route.characterId) {
                 characterStore.loadMemory(route.characterId)

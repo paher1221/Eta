@@ -187,9 +187,9 @@ internal fun ConversationPanePanel(
     showEdgeBorder: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    // 兼容上层接口保留的跳转参数；角色、工具与 Skills 统一收口到设置页。
+    // 兼容上层接口保留的跳转参数；角色与工具统一收口到设置页。
     @Suppress("UNUSED_VARIABLE")
-    val unusedEntries = activeModelLabel to (onOpenCharacters to (onOpenTools to onOpenSkills))
+    val unusedEntries = activeModelLabel to (onOpenCharacters to onOpenTools)
     // state.conversations 已由 AgentAppState 按标题、预览与消息内容过滤。
     val query = state.searchQuery.trim()
     val isSearching = query.isNotBlank()
@@ -379,6 +379,7 @@ internal fun ConversationPanePanel(
                                         selectionProgress = selectionProgressProvider,
                                         onOpenModelProviders = onOpenModelProviders,
                                         onOpenMcpServers = onOpenMcpServers,
+                                        onOpenSkills = onOpenSkills,
                                         onOpenScheduledTasks = onOpenScheduledTasks,
                                     )
                                 }
@@ -729,6 +730,7 @@ private fun PaneShortcutsSection(
     selectionProgress: () -> Float,
     onOpenModelProviders: () -> Unit,
     onOpenMcpServers: () -> Unit = {},
+    onOpenSkills: () -> Unit = {},
     onOpenScheduledTasks: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -742,6 +744,11 @@ private fun PaneShortcutsSection(
             icon = MiuixIcons.Symbol.MemoryFunction,
             title = stringResource(R.string.route_mcp_servers),
             onClick = onOpenMcpServers,
+        ),
+        PaneShortcutEntry(
+            icon = MiuixIcons.Symbol.Store,
+            title = stringResource(R.string.route_skills),
+            onClick = onOpenSkills,
         ),
         PaneShortcutEntry(
             icon = MiuixIcons.Symbol.Waiting,

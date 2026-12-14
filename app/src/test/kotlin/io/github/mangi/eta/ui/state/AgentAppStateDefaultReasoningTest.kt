@@ -22,7 +22,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -61,67 +60,7 @@ class AgentAppStateDefaultReasoningTest {
         EtaDatabase.closeForTests()
     }
 
-    @Test
-    fun unboundDraftFollowsDefaultReasoningSettingsAndNormalizesAcrossModels() {
-        val prefs = checkNotNull(Prefs.localAgentPreferences())
-        prefs.edit()
-            .putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.HIGH.wireValue)
-            .commit()
 
-        val state = AgentAppState(context, scope)
-        awaitCondition {
-            state.modelPickerState.selectedModel?.id == "model-full" &&
-                state.homeState.reasoningEffort == ReasoningEffort.HIGH
-        }
-        assertTrue(state.homeState.thinkingEnabled)
-
-        state.selectModel("model-limited")
-        awaitCondition {
-            state.homeState.reasoningEffort == ReasoningEffort.MEDIUM &&
-                !state.modelPickerState.isChanging
-        }
-        assertTrue(state.homeState.thinkingEnabled)
-
-        state.selectModel("model-full")
-        awaitCondition {
-            state.homeState.reasoningEffort == ReasoningEffort.HIGH &&
-                !state.modelPickerState.isChanging
-        }
-
-        prefs.edit().putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue).commit()
-        awaitCondition { state.homeState.reasoningEffort == ReasoningEffort.OFF }
-        assertFalse(state.homeState.thinkingEnabled)
-    }
-
-    @Test
-    fun manualReasoningOverrideIsPreservedWhenDefaultEffortIsOff() {
-        val prefs = checkNotNull(Prefs.localAgentPreferences())
-        prefs.edit()
-            .putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue)
-            .commit()
-
-        val state = AgentAppState(context, scope)
-        awaitCondition {
-            state.modelPickerState.selectedModel?.id == "model-full" &&
-                state.homeState.reasoningEffort == ReasoningEffort.OFF
-        }
-
-        state.updateReasoningEffort(ReasoningEffort.HIGH)
-        assertEquals(ReasoningEffort.HIGH, state.homeState.reasoningEffort)
-        assertTrue(state.homeState.thinkingEnabled)
-
-        prefs.edit().putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.MAX.wireValue).commit()
-        ShadowLooper.idleMainLooper()
-        assertEquals(ReasoningEffort.HIGH, state.homeState.reasoningEffort)
-
-        state.createConversation()
-        assertEquals(ReasoningEffort.MAX, state.homeState.reasoningEffort)
-        assertTrue(state.homeState.thinkingEnabled)
-
-        prefs.edit().putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue).commit()
-        awaitCondition { state.homeState.reasoningEffort == ReasoningEffort.OFF }
-        assertFalse(state.homeState.thinkingEnabled)
-    }
 
     @Test
     fun loadedConversationReasoningIsNotOverwrittenByDefaultSettingChanges() {

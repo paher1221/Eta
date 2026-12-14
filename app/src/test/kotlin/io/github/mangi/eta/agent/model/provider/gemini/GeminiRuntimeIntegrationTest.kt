@@ -167,14 +167,14 @@ class GeminiRuntimeIntegrationTest {
     }
 
     private fun signedCall(): AgentMessage.Assistant = AgentMessage.assistant(
-        toolCalls = listOf(AgentModelClient.ToolCall("call-1", "get_current_context", "{}")),
+        toolCalls = listOf(AgentModelClient.ToolCall("call-1", "web_search", "{}")),
         stopReason = AssistantStopReason.TOOL_USE,
         rawStopReason = "tool_calls",
         replayState = ProviderReplayState.GeminiInteractions(
             stepsJson = listOf(
                 JSONObject().put("type", "thought").put("signature", "opaque-fixture").toString(),
                 JSONObject().put("type", "function_call").put("id", "call-1")
-                    .put("name", "get_current_context").put("arguments", JSONObject()).toString(),
+                    .put("name", "web_search").put("arguments", JSONObject()).toString(),
             ),
             hasFunctionCall = true,
         ),

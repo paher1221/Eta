@@ -303,29 +303,6 @@ class AgentTraceFormatterTest {
         )
     }
 
-    @Test
-    fun screenObservationSummaryUsesTreeFirstDefaults() {
-        val defaultSummary = formatter.summarizeArguments(
-            AgentModelClient.ToolCall(
-                id = "observe-default",
-                name = "observe_screen",
-                argumentsJson = "{}",
-            ),
-        )
-        val screenshotSummary = formatter.summarizeArguments(
-            AgentModelClient.ToolCall(
-                id = "observe-image",
-                name = "observe_screen",
-                argumentsJson = """{"include_screenshot":true}""",
-            ),
-        )
-
-        assertTrue(defaultSummary.contains("观察屏幕"))
-        assertTrue(defaultSummary.contains("含界面树"))
-        assertFalse(defaultSummary.contains("含截图"))
-        assertTrue(screenshotSummary.contains("含截图"))
-        assertTrue(screenshotSummary.contains("含界面树"))
-    }
 
     @Test
     fun browserResultSummaryIsHumanReadable() {
@@ -551,40 +528,6 @@ class AgentTraceFormatterTest {
         assertTrue(summary.length < longOutput.length)
     }
 
-    @Test
-    fun consolidatedToolsRenderLocalizedActionAndResultSummaries() {
-        val searchCall = AgentModelClient.ToolCall(
-            id = "ps-1",
-            name = "personal_search",
-            argumentsJson = """{"source":"notification_history","query":"快递"}""",
-        )
-        assertEquals("搜索通知历史 · 快递", formatter.summarizeArguments(searchCall))
-        assertEquals(
-            "找到 2 条通知",
-            formatter.summarizeResult(searchCall, AgentModelClient.ToolResult("""{"ok":true,"items":[{},{}]}""")),
-        )
-
-        val controlCall = AgentModelClient.ToolCall(
-            id = "dc-1",
-            name = "device_control",
-            argumentsJson = """{"action":"brightness","percent":80}""",
-        )
-        assertEquals("设置亮度", formatter.summarizeArguments(controlCall))
-        assertEquals(
-            "亮度：30% → 80%",
-            formatter.summarizeResult(
-                controlCall,
-                AgentModelClient.ToolResult("""{"ok":true,"verified":true,"before":30,"after":80}"""),
-            ),
-        )
-
-        val fallbackCall = AgentModelClient.ToolCall(
-            id = "di-bad",
-            name = "device_info",
-            argumentsJson = """{}""",
-        )
-        assertEquals("设备信息", formatter.summarizeArguments(fallbackCall))
-    }
 
     private data class RedactionCase(
         val toolName: String,

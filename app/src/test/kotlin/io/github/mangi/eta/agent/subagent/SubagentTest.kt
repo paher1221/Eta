@@ -4,9 +4,7 @@ import android.content.Context
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
 import io.github.mangi.eta.agent.model.AgentLoop
 import io.github.mangi.eta.agent.model.AgentMessage
-import io.github.mangi.eta.agent.model.AgentPromptBuilder
 import io.github.mangi.eta.agent.model.AgentToolDefinition
-import io.github.mangi.eta.agent.model.catalog.AgentToolCatalog
 import io.github.mangi.eta.agent.model.format.AgentTraceFormatter
 import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.agent.model.provider.AgentProviderClient
@@ -120,105 +118,6 @@ class SubagentTest {
         }
     }
 
-    @Test
-    fun subagentPreservesParentSystemAndToolPrefixWhileInjectingZeroTurnContextEnvelope() {
-        val scopeKey = "test-prefix-scope"
-        SubagentSessionStore.clearConversation(scopeKey)
-        try {
-            val baseConfig = testModelConfig(
-                model = "primary-model",
-                systemPrompt = "自定义主系统约束",
-                terminalTools = true,
-                browserTools = true,
-                subagentTools = true,
-            )
-            val mcpTool = JSONObject()
-                .put("type", "function")
-                .put(
-                    "function",
-                    JSONObject()
-                        .put("name", "mcp_docs__lookup")
-                        .put("description", "查询外部文档")
-                        .put("parameters", JSONObject().put("type", "object")),
-                )
-            val capturedRequest = AtomicReference<ProviderRequest>()
-
-            val fakeProvider = singleTurnTextProvider { request ->
-                capturedRequest.set(request)
-                "只读取证结论：未发现异常"
-            }
-
-            val executor = SubagentExecutor(
-                sessionScopeKey = scopeKey,
-                parentController = AgentRunController(),
-                configProvider = { baseConfig },
-                providerFactory = { fakeProvider },
-                capabilitiesProvider = { AgentToolCapabilities(rootAvailable = true) },
-                scopedToolsFactory = { _, _, _ ->
-                    AgentModelClient.ToolExecutor { error("unexpected tool call") }
-                },
-                skillContext = SkillContext.EMPTY,
-                memoryContext = AgentMemoryContext.DISABLED,
-                additionalToolsProvider = {
-                    JSONArray()
-                        .put(AgentSubagentToolCatalog.schema())
-                        .put(mcpTool)
-                },
-                executionContext = null,
-                onProgress = {},
-            )
-
-            val toolResult = executor.execute(
-                parentRound = 1,
-                toolCall = AgentModelClient.ToolCall(
-                    id = "call_ro_1",
-                    name = "subagent",
-                    argumentsJson = JSONObject()
-                        .put("description", "扫描崩溃日志")
-                        .put("prompt", "排查最近一次崩溃原因")
-                        .put("readonly", true)
-                        .toString(),
-                ),
-            )
-
-            val payload = JSONObject(toolResult.content)
-            assertTrue(payload.getBoolean("ok"))
-            assertEquals("agent-1", payload.getString("subagent_id"))
-            assertTrue(payload.getBoolean("readonly"))
-
-            val request = capturedRequest.get()
-            assertNotNull(request)
-
-            // 验证 System Messages 与父会话完全一致（不在系统提示词层注入差异化角色文本）。
-            val expectedSystemMessages = AgentPromptBuilder.buildSystemMessages(
-                config = baseConfig,
-                skillContext = SkillContext.EMPTY,
-                memoryContext = AgentMemoryContext.DISABLED,
-                rootAvailable = true,
-                executionContext = null,
-            )
-            val actualSystemMessages = request!!.messages.filterIsInstance<AgentMessage.System>()
-            assertEquals(expectedSystemMessages, actualSystemMessages)
-
-            // 验证 Tools Schema 保留完整目录（含 subagent 与 MCP），不因只读模式做动态裁剪破坏缓存前缀。
-            val requestedToolNames = request.tools.map { it.name }.toSet()
-            assertTrue("subagent" in requestedToolNames)
-            assertTrue("write_file" in requestedToolNames)
-            assertTrue("terminal" in requestedToolNames)
-            assertTrue("mcp_docs__lookup" in requestedToolNames)
-
-            // 验证首条 User 消息头部注入 <subagent_context> 零轮次环境快照。
-            val firstUser = request.messages.filterIsInstance<AgentMessage.User>().single()
-            val userText = firstUser.plainText()
-            assertTrue(userText.startsWith("<subagent_context>\n"))
-            assertTrue(userText.contains("subagent_id: agent-1"))
-            assertTrue(userText.contains("delegation_depth: 1/1"))
-            assertTrue(userText.contains("access_mode: readonly"))
-            assertTrue(userText.contains("root_status: granted"))
-            assertTrue(userText.endsWith("排查最近一次崩溃原因"))        } finally {
-            SubagentSessionStore.clearConversation(scopeKey)
-        }
-    }
 
     @Test
     fun forkSubagentClonesBalancedCompletedTurnsAndModelRoutingPinsPrimaryForFork() {

@@ -32,7 +32,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.provider.CustomBodyFilter
 import io.github.mangi.eta.agent.model.provider.ProviderUrls
@@ -90,7 +89,7 @@ internal fun ProviderModelEditScreen(
     var deleted by remember(providerId, modelId) { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        RuntimeConfigRepository.ensureDefaults(EtaApp.serviceInstance)
+        RuntimeConfigRepository.ensureDefaults()
     }
 
     val isNew = modelId.isNullOrBlank()
@@ -351,7 +350,7 @@ private fun ProviderModelEditContent(
                 isSaving = true
                 try {
                     val saved = ModelRepository.saveModel(provider.id, buildUpdatedModel())
-                    RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
+                    
                     Toast.makeText(
                         context,
                         resources.getString(R.string.provider_model_saved, saved.displayName),
@@ -379,7 +378,7 @@ private fun ProviderModelEditContent(
                 isSaving = true
                 try {
                     ModelRepository.deleteModel(provider.id, initialModel.id)
-                    RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
+                    
                     showDeleteDialog = false
                     Toast.makeText(
                         context,

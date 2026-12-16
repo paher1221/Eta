@@ -147,6 +147,8 @@ class ConversationPanePanelTest {
                         onConversationDelete = {},
                         onOpenSettings = { settingsClicks++ },
                         onOpenModelProviders = { modelsClicks++ },
+                        onOpenTools = {},
+                        onOpenSkills = {},
                         onOpenScheduledTasks = { scheduledTasksClicks++ },
                         onOpenPermissions = { permissionsClicks++ },
                         hasPermissionAttention = hasPermissionAttention,
@@ -287,6 +289,8 @@ class ConversationPanePanelTest {
                         onConversationDelete = {},
                         onOpenSettings = {},
                         onOpenModelProviders = {},
+                        onOpenTools = {},
+                        onOpenSkills = {},
                         onOpenPermissions = {},
                     ) {
                         Box(Modifier.fillMaxSize())
@@ -366,6 +370,8 @@ class ConversationPanePanelTest {
                         onConversationDelete = {},
                         onOpenSettings = {},
                         onOpenModelProviders = {},
+                        onOpenTools = {},
+                        onOpenSkills = {},
                         onOpenPermissions = {},
                     ) {
                         Box(Modifier.fillMaxSize())
@@ -445,6 +451,8 @@ class ConversationPanePanelTest {
                         onConversationDelete = {},
                         onOpenSettings = { settingsClicks++ },
                         onOpenModelProviders = {},
+                        onOpenTools = {},
+                        onOpenSkills = {},
                         onOpenPermissions = { permissionsClicks++ },
                         hasPermissionAttention = false,
                     ) {
@@ -573,6 +581,8 @@ class ConversationPanePanelTest {
                         },
                         onOpenSettings = {},
                         onOpenModelProviders = {},
+                        onOpenTools = {},
+                        onOpenSkills = {},
                         onOpenPermissions = {},
                     ) {
                         Box(Modifier.fillMaxSize())
@@ -704,6 +714,8 @@ class ConversationPanePanelTest {
                         },
                         onOpenSettings = {},
                         onOpenModelProviders = {},
+                        onOpenTools = {},
+                        onOpenSkills = {},
                         onOpenPermissions = {},
                     ) {
                         Box(Modifier.fillMaxSize())

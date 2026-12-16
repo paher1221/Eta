@@ -1124,7 +1124,7 @@ class AgentModelClientLoopTest {
                     ProviderResponse(
                         assistant(
                             finishReason = "tool_calls",
-                            toolCalls = listOf(toolCall("call_1", "web_search", """{"query":"test"}""")),
+                            toolCalls = listOf(toolCall("call_1", "set_clipboard", """{"text":"test"}""")),
                         ),
                     )
                 } else {

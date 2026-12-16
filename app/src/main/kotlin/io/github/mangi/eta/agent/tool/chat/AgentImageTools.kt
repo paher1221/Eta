@@ -19,7 +19,7 @@ internal class AgentImageTools(
     fun readImage(args: JSONObject): AgentModelClient.ToolResult {
         val source = args.getString("path").removePrefix("file://")
         val sourceKind = when {
-            source.startsWith("content://") -> ImageSourceKind.ContentUri
+            source.startsWith("content://") && !source.contains('\u0000') -> ImageSourceKind.ContentUri
             source.startsWith("/") && !source.contains('\u0000') -> ImageSourceKind.File
             else -> return result(error("IMAGE_PATH_DENIED", "图片路径必须是绝对路径、file URI 或已授权的 content URI"))
         }
